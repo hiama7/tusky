@@ -5,7 +5,7 @@ probability.** It is internal: only the website's backend should be able to reac
 
 ## Status
 
-Phase 7 of 10: it gathers facts from the ML database, searches news the website sends it,
+Phase 8 of 10: it gathers facts from the ML database, searches news the website sends it,
 writes match, team, player and news analyses, stores them, and the website shows an approved
 match analysis to people entitled to that prediction. It has only been tested with stand-in
 models, never a real one. It is not yet part of the deployment files in `deploy/`.
@@ -76,8 +76,8 @@ IDs are the ML database's (the website stores a match's as `ml:<id>`).
 - Every gap is listed under `unavailable`, with the reason.
 - The match data includes the probabilities, which are paid content: the website's backend must check
   the viewer's purchase before showing any of it.
-- Facts are read in read-only sessions. Only the two `ai_` tables are written. In production, give
-  the service a database user with `SELECT` on the rest and writes on those two only.
+- Facts are read in read-only sessions. Only the two `ai_` tables are written. In production, use
+  the limited login in `sql/roles.sql`.
 
 Database tests use `tusky_test` (run `npm test` once to create it) and are skipped without it.
 
@@ -162,6 +162,30 @@ words, never the numbers.
 - They are stored with a prediction when the ML service next predicts that match; older rows
   have none.
 - Whether the writer keeps to them cannot be fully checked mechanically.
+
+## Security
+
+| Risk | What is done |
+|---|---|
+| Calls from outside | listens on `127.0.0.1`; everything under `/ai` needs the token, checked before the body is read; no interactive docs |
+| Huge requests | refused over 10 MB |
+| SQL injection | values are only ever passed as parameters |
+| Instructions hidden in news | fenced and labelled untrusted; cannot close the fence; cannot put a percentage into a match text |
+| Instructions hidden in names | names are put on one line, stripped of tags and hidden characters, and cut short |
+| Harmful model output | links, addresses, markup and hidden characters are rejected, besides the checks above; the website escapes text anyway |
+| Paid content | decided by the website's purchase check; locked viewers learn nothing |
+| Spending | admin only, daily limit, stored text reused, every request logged |
+| Keys | read from `.env` or the environment, never returned, logged or sent to the browser |
+
+What remains:
+
+- **Prompt injection cannot be ruled out.** Planted news could still slant the wording in ways no
+  check recognises, and a number it reports (not a percentage) is accepted. The admin's reading
+  before approval is the last defence.
+- The token travels unencrypted. Keep the two services on one machine or a private network.
+- The daily limit is checked per request; several different matches written at the same moment
+  could pass it by a few.
+- Python packages have not been checked against a vulnerability database.
 
 ## Privacy
 

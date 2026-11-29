@@ -92,7 +92,9 @@ def analyse_match(
     explainable = bool(shown) and shown.basis == "model"
 
     def check(text: MatchText) -> list[str]:
-        problems = check_text(text, f"{checked_against}\n{news}", evidence.unavailable, news)
+        problems = check_text(
+            text, f"{checked_against}\n{news}", evidence.unavailable, news, percent_sources=checked_against,
+        )
         if top in ("home", "away"):
             best, other = (match.home_team, match.away_team) if top == "home" else (match.away_team, match.home_team)
             problems += check_favourite(text, best, [other])

@@ -33,6 +33,11 @@ _TOPICS = {
 }
 _UNKNOWN = re.compile(r"\b(?:no|not|none|nothing|neither|nor|cannot|unknown|unclear|without|unavailable|missing|lack\w*)\b|n['’]t\b", re.I)
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# an analysis has no reason to hold a link, an address or markup; injected news might try to add one
+_LINK_OR_MARKUP = re.compile(
+    r"(?i:https?:|javascript:|data:|\bwww\.)|[\w.+-]+@[\w-]+\.\w+|\]\s*\(|</?[A-Za-z][^>]*>|"
+    r"\b[A-Za-z0-9-]{2,}\.(?:com|net|org|info|biz|xyz|online|site|app|bet|ru|cn|io|example)\b"
+)
 
 
 def _strings(value) -> list[str]:
@@ -71,17 +76,27 @@ def named_in(name: str, text: str) -> bool:
     return bool(_plain(name)) and f" {_plain(name)} " in f" {_plain(text)} "
 
 
-def check_text(written: BaseModel, sources: str, unavailable: dict[str, str], news: str = "") -> list[str]:
-    """`sources` is everything the model was shown. Returns what is wrong, empty if nothing."""
+def check_text(
+    written: BaseModel, sources: str, unavailable: dict[str, str], news: str = "", *, percent_sources: str | None = None,
+) -> list[str]:
+    """`sources` is everything the model was shown. Returns what is wrong, empty if nothing.
+
+    `percent_sources` narrows where a percentage may come from: outside text must not be
+    able to put one into a match analysis.
+    """
     data = written.model_dump()
     texts = _strings(data)
     everything = " \n".join(texts)
     problems: list[str] = []
+    if any(c != "\n" and unicodedata.category(c).startswith("C") for t in texts for c in t):
+        problems.append("The text holds hidden or control characters.")
+    if found_link := _LINK_OR_MARKUP.search(everything):
+        problems.append(f"'{found_link.group(0)[:40]}' looks like a link, address or markup. Write plain text only.")
     if _too_long(data):
         problems.append("Some text or lists are far too long; be brief.")
 
     known = [float(n) for n in _NUMBER.findall(sources)]
-    percents = [float(n) for n in _PERCENT.findall(sources)]
+    percents = [float(n) for n in _PERCENT.findall(sources if percent_sources is None else percent_sources)]
     wrong_percents = sorted({p for p in _PERCENT.findall(everything) if not _matches(p, percents)})
     if wrong_percents:
         problems.append(f"These percentages are not allowed: {', '.join(wrong_percents)}. Quote only other facts' percentages, never the model's probabilities.")
