@@ -2,13 +2,37 @@
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import timezone
+from typing import TypeVar
+
+from pydantic import BaseModel
 
 from ..services.schemas import MatchEvidence, PlayedMatch, PlayerFigures, PlayerProfile, Record, TeamFacts, TeamProfile
 from .probabilities import Shown
 
 RESULTS_SHOWN = 10
 PLAYERS_SHOWN = 13
+NAME_LIMIT = 160
+
+Facts = TypeVar("Facts", bound=BaseModel)
+
+
+def _one_line(value):
+    """Names come from outside sources: no line breaks, hidden characters or tags, and not long."""
+    if isinstance(value, str):
+        kept = "".join(" " if unicodedata.category(c).startswith("C") else c for c in value)
+        return " ".join(kept.replace("<", " ").replace(">", " ").split())[:NAME_LIMIT]
+    if isinstance(value, dict):
+        return {k: _one_line(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_one_line(v) for v in value]
+    return value
+
+
+def _safe(facts: Facts) -> Facts:
+    """A cleaned copy for the prompt; the original is left alone."""
+    return type(facts).model_validate(_one_line(facts.model_dump()))
 
 
 def _score(m: PlayedMatch) -> str:
@@ -95,6 +119,9 @@ def probability_lines(evidence: MatchEvidence, shown: Shown | None, *, with_valu
 
 def match_sheet(evidence: MatchEvidence, shown: Shown | None, *, with_probabilities: bool = True) -> str:
     """Without probabilities it is what the written text is checked against."""
+    evidence = _safe(evidence)
+    if shown:
+        shown = shown.model_copy(update={"factors": [type(f).model_validate(_one_line(f.model_dump())) for f in shown.factors]})
     m = evidence.match
     lines = [
         f"MATCH: {m.home_team} (listed first) v {m.away_team}",
@@ -121,10 +148,12 @@ def match_sheet(evidence: MatchEvidence, shown: Shown | None, *, with_probabilit
 
 
 def team_sheet(profile: TeamProfile) -> str:
+    profile = _safe(profile)
     return "\n".join([f"Sport: {profile.sport}", *_team("TEAM", profile.facts), *_gaps(profile.unavailable, [])])
 
 
 def player_sheet(profile: PlayerProfile) -> str:
+    profile = _safe(profile)
     lines = [f"PLAYER: {profile.name}", f"Sport: {profile.sport}. Figures cover the last {profile.window_months} months."]
     for name, figures in profile.by_format.items():
         lines += [f"Format {name}:", _player(figures)]

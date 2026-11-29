@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from .api import ai_routes, analysis_routes, data_routes, news_routes
 from .core.config import Settings, load_settings
+from .core.gate import Gate
 from .core.logging import configure_logging
 from .database.connection import Database
 
@@ -31,6 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # no interactive docs or schema: the only caller is our own backend
     app = FastAPI(title="TUSKY AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.add_middleware(Gate, expected=settings.service_token.get_secret_value() if settings.service_token else "")
     app.state.settings = settings
     app.state.database = database
     app.state.store = writing
