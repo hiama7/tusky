@@ -5,8 +5,9 @@ probability.** It is internal: only the website's backend should be able to reac
 
 ## Status
 
-Phase 3 of 10: it gathers the facts about a match, team or player from the ML database,
-read-only. It does not produce any written analysis yet.
+Phase 4 of 10: it gathers the facts about a match, team or player from the ML database,
+read-only, and searches news the website sends it. It does not produce any written analysis
+yet, and the website does not call it yet.
 
 ## Setup
 
@@ -47,6 +48,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | `GET /ai/data/matches/{id}` | `X-Internal-Token` | form, season record, head-to-head, stored model output, known gaps |
 | `GET /ai/data/teams/{id}?format=` | `X-Internal-Token` | a team's recent results |
 | `GET /ai/data/players/{id}` | `X-Internal-Token` | cricket batting and bowling over 24 months |
+| `POST /ai/news/search` | `X-Internal-Token` | the passages of the supplied articles that match |
 
 IDs are the ML database's (the website stores a match's as `ml:<id>`).
 
@@ -66,6 +68,28 @@ IDs are the ML database's (the website stores a match's as `ml:<id>`).
   `SELECT` rights.
 
 Database tests use `tusky_test` (run `npm test` once to create it) and are skipped without it.
+
+## News search
+
+The articles live in the website's database, so the caller sends them with each request
+(at most 300) and nothing is stored here. Send only published ones.
+
+```json
+{"teams": ["India", "New Zealand"], "category": "Cricket", "query": "", "as_of": "2026-11-29T04:00:00Z",
+ "days": 14, "limit": 5,
+ "articles": [{"id": 1, "title": "...", "summary": "...", "body": "...", "category": "Cricket",
+               "publisher": "...", "url": "https://...", "published_at": "2026-11-28T10:00:00Z"}]}
+```
+
+- `app/rag`: markup is stripped, long text is split into passages, and passages are ranked by
+  words (BM25) through a LangChain retriever. No embeddings, `pgvector` or model key is needed.
+- Only articles published before `as_of` (never later than now) and within `days` are used.
+- Teams are matched by name as whole words; nicknames and player names do not count. Always pass
+  `category`: "India" also appears in news about other sports.
+- Word search does not understand meaning: "hurt" will not find "injured". If that matters once
+  there is more news, embeddings with `pgvector` are the next step.
+- `format_context` fences passages as untrusted material for the later prompts.
+- Imported headlines are short (about 200 characters), so there is little to say from them.
 
 ## Privacy
 
