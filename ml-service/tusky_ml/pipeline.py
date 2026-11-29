@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import __version__
+from .explain import football_factors
 from .features import CONFIGS, build_features, trainable
 from .metrics import calibration, outcome_index, summarize
 from .models import kinds_for, make_predictor
@@ -198,6 +199,8 @@ def predict(
         return pd.DataFrame(columns=["match_id", "p_home", "p_draw", "p_away", "exp_home", "exp_away", "details", "features"])
 
     pred = model.predictor.predict(target)
+    if model.sport == "football" and (factors := football_factors(model.predictor, target)):
+        pred["details"] = [{**details, "factors": f} for details, f in zip(pred["details"], factors)]
     pred.insert(0, "match_id", target["match_id"].astype(int).to_numpy())
     pred.insert(1, "start_time", target["start_time"].to_numpy())
     pred.insert(2, "home_team_id", target["home_team_id"].astype(int).to_numpy())

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-PROMPT_VERSION = "2026-11-29.1"
+PROMPT_VERSION = "2026-11-29.2"
 
 COMMON = """You write sports analysis for readers of a prediction website.
 
@@ -16,9 +16,11 @@ Rules:
 - Plain, short British English. No headings or markdown inside fields. At most five items in any list."""
 
 MATCH = """Write a match analysis.
-- model_explanation: if probabilities are given, say which outcome the model rates highest, how clear that is in words,
-  and which facts agree or disagree with it. Do not write the probabilities themselves anywhere. You are not told how
-  the model weighs anything, so never claim that a particular fact caused them. If none are given, set it to null.
+- model_explanation: only when MODEL PROBABILITIES are given; otherwise set it to null. Say which outcome the model
+  rates highest, how clear that is in words, and which facts agree or disagree. Do not write the probabilities anywhere.
+  If WHAT PUSHES THE MODEL'S EXPECTED GOALS is listed, explain it in plain words, keeping each item's direction and
+  strength; these are the model's inputs, not proven causes of the result. Never say anything else moved the model,
+  and if the list is absent, never claim that a particular fact caused the probabilities.
 - key_players: only players listed in the facts, with a reason taken from their figures. Empty if none are listed.
 - risk_factors: what could make the picture wrong, including what is unknown."""
 

@@ -5,9 +5,10 @@ probability.** It is internal: only the website's backend should be able to reac
 
 ## Status
 
-Phase 5 of 10: it gathers facts from the ML database (read-only), searches news the website
-sends it, and writes match, team, player and news analyses. Nothing is stored, the website does
-not call it yet, and it has only been tested with stand-in models, never a real one.
+Phase 6 of 10: it gathers facts from the ML database (read-only), searches news the website
+sends it, and writes match, team, player and news analyses about the website's published
+probabilities and the model's own factors. Nothing is stored, the website does not call it yet,
+and it has only been tested with stand-in models, never a real one.
 
 ## Setup
 
@@ -114,11 +115,35 @@ and a failed check gets one more attempt with the reasons (a LangGraph workflow)
   another side the favourite.
 - **The checks are not proof.** A false statement made only in words can pass, and so can a wrong
   use of a number that appears somewhere else in the facts. Read real output before selling it.
-- The model is not told how the prediction model weighs anything, so its explanation says which
-  facts agree or disagree, not why the probability is what it is.
 - Every call may cost money. `usage` gives the tokens, and `input_hash` is unchanged while the
   inputs are, so the caller can avoid generating the same thing twice. Neither is stored yet.
 - A provider failure is a 502 and an unconfigured model a 503.
+
+## Which probabilities, and why
+
+`POST /ai/analyze/match/{id}` takes the website's published numbers, in percent, with `team_a`
+the home side:
+
+```json
+{"published": {"team_a": 56.08, "draw": 21.76, "team_b": 22.16, "source": "model"}, "articles": []}
+```
+
+| `probability_basis` | When | Explanation and factors |
+|---|---|---|
+| `model` | nothing was sent, or the numbers are the stored model's (within 0.1) | yes |
+| `published` | an admin's numbers (`source: manual`), or ones the stored run does not match | none |
+
+**Factors** (`model_factors`) come from the ML service (`ml-service/tusky_ml/explain.py`). The
+football model is a Poisson regression, so the ratio of the two sides' expected goals splits
+exactly into five input groups. The writer is given each group's direction and strength in
+words, never the numbers.
+
+- They describe what moved the model's **expected goals**, not what will cause the result.
+- Only the football GLM has them. If a different model kind is promoted, or for cricket and
+  basketball, there are none, and the explanation only says which facts agree or disagree.
+- They are stored with a prediction when the ML service next predicts that match; older rows
+  have none.
+- Whether the writer keeps to them cannot be fully checked mechanically.
 
 ## Privacy
 

@@ -18,7 +18,8 @@ from ..rag.search import NewsRetriever, mentioned
 from ..services.schemas import MatchEvidence, PlayerProfile, TeamProfile
 from . import graph, prompts
 from .checks import check_favourite, check_players, check_text, named_in
-from .facts import favourite, match_sheet, player_sheet, probability_statement, team_sheet
+from .facts import match_sheet, player_sheet, team_sheet
+from .probabilities import Published, shown_probabilities
 from .schemas import (
     LinkedMatch, MatchAnalysis, MatchText, NewsAnalysis, NewsRef, NewsText, PlayerAnalysis, PlayerText,
     TeamAnalysis, TeamText, Usage,
@@ -54,8 +55,11 @@ def _written(settings: Settings, writer: Writer, schema, instructions: str, mate
     }
 
 
-def analyse_match(settings: Settings, writer: Writer, evidence: MatchEvidence, articles: list[Article]) -> MatchAnalysis:
+def analyse_match(
+    settings: Settings, writer: Writer, evidence: MatchEvidence, articles: list[Article], published: Published | None = None,
+) -> MatchAnalysis:
     match = evidence.match
+    shown = shown_probabilities(evidence, published)
     documents = NewsRetriever(
         articles=articles, as_of=evidence.data_as_of, teams=[match.home_team, match.away_team], category=match.sport,
     ).invoke("")
@@ -64,19 +68,28 @@ def analyse_match(settings: Settings, writer: Writer, evidence: MatchEvidence, a
         NewsRef(ref=f"n{i}", **{k: d.metadata[k] for k in ("article_id", "title", "publisher", "url", "published_at")})
         for i, d in enumerate(documents, 1)
     ]
+    notes = list(evidence.notes)
+    if shown and shown.basis == "published":
+        notes.append("The published probabilities are not the stored model's output, so no model factors are given.")
     common = _common(
-        match_id=match.match_id, model_output=evidence.model, probability_statement=probability_statement(evidence), unavailable=evidence.unavailable, notes=evidence.notes,
+        match_id=match.match_id, model_output=evidence.model, unavailable=evidence.unavailable, notes=notes,
+        published=published, probability_basis=shown.basis if shown else None,
+        probability_statement=shown.statement if shown else None, model_factors=shown.factors if shown else [],
         news_used=used, data_as_of=evidence.data_as_of,
-        input_hash=_hash("match", evidence.evidence_hash, [(d.metadata["article_id"], d.page_content) for d in documents]),
+        input_hash=_hash(
+            "match", evidence.evidence_hash, [(d.metadata["article_id"], d.page_content) for d in documents],
+            published.model_dump() if published else None,
+        ),
     )
-    if not evidence.model and not evidence.home.recent and not evidence.away.recent:
+    if not shown and not evidence.home.recent and not evidence.away.recent:
         return MatchAnalysis(status="insufficient_data", problems=["No results and no prediction are stored."], **common)
 
-    sheet = match_sheet(evidence)
+    sheet = match_sheet(evidence, shown)
     players = [p.name for team in (evidence.home, evidence.away) for p in team.players]
 
-    checked_against = match_sheet(evidence, with_probabilities=False)
-    top = favourite(evidence)
+    checked_against = match_sheet(evidence, shown, with_probabilities=False)
+    top = shown.favourite if shown else None
+    explainable = bool(shown) and shown.basis == "model"
 
     def check(text: MatchText) -> list[str]:
         problems = check_text(text, f"{checked_against}\n{news}", evidence.unavailable, news)
@@ -84,8 +97,8 @@ def analyse_match(settings: Settings, writer: Writer, evidence: MatchEvidence, a
             best, other = (match.home_team, match.away_team) if top == "home" else (match.away_team, match.home_team)
             problems += check_favourite(text, best, [other])
         problems += check_players([p.name for p in text.key_players], players)
-        if writer is not dry_run and bool(evidence.model) != bool(text.model_explanation):
-            problems.append("model_explanation must be written when probabilities are given, and null when they are not.")
+        if writer is not dry_run and explainable != bool(text.model_explanation):
+            problems.append("model_explanation must be written when MODEL PROBABILITIES are given, and null otherwise.")
         return problems
 
     material = f"FACTS\n{sheet}\n\nNEWS\n{news or 'No news items.'}"

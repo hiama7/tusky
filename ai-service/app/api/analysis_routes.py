@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from ..ai.llm import LLMNotConfigured
 from ..ai.writer import LLMFailed, Writer, build_writer
 from ..analysis import service
+from ..analysis.probabilities import Published
 from ..analysis.schemas import MatchAnalysis, NewsAnalysis, PlayerAnalysis, TeamAnalysis
 from ..core.security import require_service_token
 from ..rag.documents import Article
@@ -29,6 +30,7 @@ T = TypeVar("T")
 
 class MatchRequest(BaseModel):
     articles: list[Article] = Field(default_factory=list, max_length=300)
+    published: Published | None = None  # the website's probabilities, if it has published any
 
 
 class NewsRequest(BaseModel):
@@ -57,8 +59,8 @@ def _generate(build: Callable[[], T]) -> T:
 def match(request: Request, match_id: Id, body: MatchRequest | None = None) -> MatchAnalysis:
     writer = _writer(request)
     facts = _read(request, evidence.match_evidence, match_id)
-    articles = body.articles if body else []
-    return _generate(lambda: service.analyse_match(request.app.state.settings, writer, facts, articles))
+    body = body or MatchRequest()
+    return _generate(lambda: service.analyse_match(request.app.state.settings, writer, facts, body.articles, body.published))
 
 
 @router.post("/team/{team_id}", response_model=TeamAnalysis)
