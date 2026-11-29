@@ -5,9 +5,9 @@ probability.** It is internal: only the website's backend should be able to reac
 
 ## Status
 
-Phase 4 of 10: it gathers the facts about a match, team or player from the ML database,
-read-only, and searches news the website sends it. It does not produce any written analysis
-yet, and the website does not call it yet.
+Phase 5 of 10: it gathers facts from the ML database (read-only), searches news the website
+sends it, and writes match, team, player and news analyses. Nothing is stored, the website does
+not call it yet, and it has only been tested with stand-in models, never a real one.
 
 ## Setup
 
@@ -49,6 +49,10 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | `GET /ai/data/teams/{id}?format=` | `X-Internal-Token` | a team's recent results |
 | `GET /ai/data/players/{id}` | `X-Internal-Token` | cricket batting and bowling over 24 months |
 | `POST /ai/news/search` | `X-Internal-Token` | the passages of the supplied articles that match |
+| `POST /ai/analyze/match/{id}` | `X-Internal-Token` | a written match analysis; body `{"articles": [...]}` optional |
+| `POST /ai/analyze/team/{id}?format=` | `X-Internal-Token` | a team analysis |
+| `POST /ai/analyze/player/{id}` | `X-Internal-Token` | a player analysis (cricket only has figures) |
+| `POST /ai/analyze/news` | `X-Internal-Token` | an article's summary, names, importance and linked matches |
 
 IDs are the ML database's (the website stores a match's as `ml:<id>`).
 
@@ -90,6 +94,31 @@ The articles live in the website's database, so the caller sends them with each 
   there is more news, embeddings with `pgvector` are the next step.
 - `format_context` fences passages as untrusted material for the later prompts.
 - Imported headlines are short (about 200 characters), so there is little to say from them.
+
+## Analyses
+
+Facts are turned into a plain sheet, the model fills a fixed structure, the result is checked,
+and a failed check gets one more attempt with the reasons (a LangGraph workflow).
+
+| `status` | Meaning |
+|---|---|
+| `ok` | passed the checks |
+| `rejected` | failed twice: no text is returned, `problems` says why |
+| `insufficient_data` | too little stored; no model was called |
+| `dry_run` | `AI_PROVIDER=fake`: stand-in text, no cost |
+
+- Probabilities are copied into `model_output`, and `probability_statement` is written by code.
+  The model is told not to write them, and text containing them is rejected.
+- Also rejected: other numbers or percentages not in the facts, promises or confidence ratings,
+  players or news names that are not there, claims about things no source records, and calling
+  another side the favourite.
+- **The checks are not proof.** A false statement made only in words can pass, and so can a wrong
+  use of a number that appears somewhere else in the facts. Read real output before selling it.
+- The model is not told how the prediction model weighs anything, so its explanation says which
+  facts agree or disagree, not why the probability is what it is.
+- Every call may cost money. `usage` gives the tokens, and `input_hash` is unchanged while the
+  inputs are, so the caller can avoid generating the same thing twice. Neither is stored yet.
+- A provider failure is a 502 and an unconfigured model a 503.
 
 ## Privacy
 

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .api import ai_routes, data_routes, news_routes
+from .api import ai_routes, analysis_routes, data_routes, news_routes
 from .core.config import Settings, load_settings
 from .core.logging import configure_logging
 from .database.connection import Database
@@ -33,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(ai_routes.router)
     app.include_router(data_routes.router)
     app.include_router(news_routes.router)
+    app.include_router(analysis_routes.router)
 
     @app.get("/health")
     def liveness() -> dict[str, str]:
