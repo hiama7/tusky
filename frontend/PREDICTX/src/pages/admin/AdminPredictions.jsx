@@ -2,7 +2,8 @@
 // probabilities (two- or three-outcome), analysis, confidence and version history.
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Send, EyeOff, Search, History, RefreshCw } from 'lucide-react';
+import { Plus, Pencil, Trash2, Send, EyeOff, Search, History, RefreshCw, Bot } from 'lucide-react';
+import AnalysisReview from '../../components/admin/AnalysisReview';
 import { Chips, DataTable, EmptyState, Field, Modal, PageHeader, ProbBar, Skeleton, StatusBadge, TeamCrest } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { useToast } from '../../context/ToastContext';
@@ -70,6 +71,7 @@ export default function AdminPredictions() {
   const [busy, setBusy] = useState(false);
   const [del, setDel] = useState(null);
   const [versions, setVersions] = useState(null);
+  const [review, setReview] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const { data, loading, error } = useAsync(() => getAdminPredictions({ q, status: tab === 'all' ? undefined : tab }), [q, tab]);
   const { data: matches } = useAsync(() => getAdminMatches(), []);
@@ -142,6 +144,7 @@ export default function AdminPredictions() {
             <button className={cx('btn-sm', p.status === 'PUBLISHED' ? 'btn-ghost' : 'btn-success')} onClick={() => act(() => (p.status === 'PUBLISHED' ? unpublishPrediction(p.id) : publishPrediction(p.id)), p.status === 'PUBLISHED' ? 'Prediction unpublished.' : 'Prediction published to users.')}>
               {p.status === 'PUBLISHED' ? <><EyeOff className="h-3.5 w-3.5" /> Unpublish</> : <><Send className="h-3.5 w-3.5" /> Publish</>}
             </button>
+            <button className="btn-ghost btn-sm" onClick={() => setReview(p)} aria-label="AI analysis" title="AI analysis"><Bot className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost btn-sm" onClick={() => setVersions(p)} aria-label="Version history"><History className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost btn-sm" onClick={() => { setErrors({}); setForm(toForm(p)); }} aria-label="Edit prediction"><Pencil className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost btn-sm text-red" onClick={() => setDel(p)} aria-label="Delete prediction"><Trash2 className="h-3.5 w-3.5" /></button>
@@ -245,6 +248,10 @@ export default function AdminPredictions() {
             </div>
           </form>
         )}
+      </Modal>
+
+      <Modal open={!!review} onClose={() => setReview(null)} title={review ? `AI analysis: ${review.match.teamA.name} vs ${review.match.teamB.name}` : ''} size="xl">
+        {review && <AnalysisReview match={review.match} />}
       </Modal>
 
       <Modal open={!!versions} onClose={() => setVersions(null)} title={versions ? `Version history — ${versions.match.teamA.name} vs ${versions.match.teamB.name}` : ''} size="md">

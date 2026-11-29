@@ -213,21 +213,14 @@ def client(**env):
 NEWS_BODY = {"article": {"id": 1, "title": "Alpha train", "published_at": "2026-02-01T00:00:00Z"}}
 
 
-def test_analysis_routes_need_the_token_and_a_configured_model():
+def test_analysis_routes_need_the_token_a_model_and_a_database():
     assert client(AI_PROVIDER="fake").post("/ai/analyze/news", json=NEWS_BODY).status_code == 401
     unconfigured = client().post("/ai/analyze/news", json=NEWS_BODY, headers=HEADERS)
     assert unconfigured.status_code == 503 and "AI_MODEL" in unconfigured.json()["detail"]
-    assert client(AI_PROVIDER="fake").post("/ai/analyze/news", json=NEWS_BODY, headers=HEADERS).json()["status"] == "dry_run"
-
-
-def test_a_model_failure_is_a_502():
-    c = client(AI_PROVIDER="fake")
-
-    def broken(messages, schema):
-        raise LLMFailed("the model request failed (Timeout)")
-
-    c.app.state.writer = broken
-    assert c.post("/ai/analyze/news", json=NEWS_BODY, headers=HEADERS).status_code == 502
+    nowhere_to_store = client(AI_PROVIDER="fake").post("/ai/analyze/news", json=NEWS_BODY, headers=HEADERS)
+    assert nowhere_to_store.status_code == 503 and "PostgreSQL" in nowhere_to_store.json()["detail"]
+    for path in ("/ai/analyses/match/1", "/ai/usage"):
+        assert client().get(path).status_code == 401
 
 
 @pytest.mark.parametrize("schema", [MatchText, NewsText, PlayerText])

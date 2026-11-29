@@ -1,6 +1,7 @@
 // /api/admin — every route requires an admin-scope token AND role = ADMIN in MySQL.
 import { Router } from 'express';
 import * as a from '../controllers/adminController.js';
+import * as ai from '../controllers/analysisController.js';
 import * as c from '../controllers/adminContentController.js';
 import { requireAdmin } from '../middleware/adminMiddleware.js';
 import { validate } from '../middleware/validationMiddleware.js';
@@ -43,6 +44,13 @@ r.put('/matches/:id', byId, imageUpload('image', 'matches'), validate({ body: v.
 r.patch('/matches/:id', byId, validate({ body: v.matchPatch }), c.patchMatch);
 r.delete('/matches/:id', byId, c.deleteMatch);
 r.put('/matches/:id/result', byId, validate({ body: v.matchResult }), c.setResult);
+
+// AI match analysis
+r.get('/ai', ai.status);
+r.get('/matches/:id/analysis', byId, ai.adminView);
+r.post('/matches/:id/analysis', byId, validate({ body: v.aiGenerate }), ai.generate);
+r.post('/matches/:id/analysis/approve', byId, validate({ body: v.aiApprove }), ai.approve);
+r.post('/matches/:id/analysis/withdraw', byId, ai.withdraw);
 
 // predictions
 r.get('/predictions', list, c.listPredictions);

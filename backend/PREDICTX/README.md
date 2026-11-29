@@ -271,6 +271,21 @@ npm run ml:sync -- --publish --days 3  # or publish the next three days
 - The model uses past results only. Player analysis, strengths, pitch and weather are left empty.
 - Before charging for these predictions, replace or license the development-only data behind them (see `docs/reports/final-report-2026-11.md`, section 8).
 
+## AI match analysis
+
+Written by the internal `ai-service` (see `ai-service/README.md`), which must be running. Set
+`AI_SERVICE_TOKEN` (project-root `.env` or this folder's) and, if it is not on this machine,
+`AI_SERVICE_URL`. Without a token the feature is off and the rest of the site is unaffected.
+
+| Route | Who |
+|---|---|
+| `GET /api/matches/:id/analysis` | anyone; text only for viewers entitled to that prediction |
+| `GET /api/admin/matches/:id/analysis` | admin: newest and approved text |
+| `POST /api/admin/matches/:id/analysis` | admin: write one (`{"force": false}`); may cost money |
+| `POST /api/admin/matches/:id/analysis/approve` | admin: `{"analysisId": n}` |
+| `POST /api/admin/matches/:id/analysis/withdraw` | admin |
+| `GET /api/admin/ai` | admin: service health and usage |
+
 ## Two-factor sign-in for administrators
 
 Optional, per administrator: **Admin → Settings → Two-factor sign-in**. It adds a code from an

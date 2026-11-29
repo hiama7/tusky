@@ -19,17 +19,21 @@ log = logging.getLogger("tusky_ai")
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     configure_logging(settings.log_level)
-    database = Database(settings.database_url.get_secret_value() if settings.database_url else None)
+    url = settings.database_url.get_secret_value() if settings.database_url else None
+    database = Database(url)
+    writing = Database(url, max_size=2, read_only=False)  # for stored analyses only
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         yield
         database.close()
+        writing.close()
 
     # no interactive docs or schema: the only caller is our own backend
     app = FastAPI(title="TUSKY AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.database = database
+    app.state.store = writing
     app.include_router(ai_routes.router)
     app.include_router(data_routes.router)
     app.include_router(news_routes.router)

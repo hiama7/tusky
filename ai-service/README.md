@@ -5,10 +5,10 @@ probability.** It is internal: only the website's backend should be able to reac
 
 ## Status
 
-Phase 6 of 10: it gathers facts from the ML database (read-only), searches news the website
-sends it, and writes match, team, player and news analyses about the website's published
-probabilities and the model's own factors. Nothing is stored, the website does not call it yet,
-and it has only been tested with stand-in models, never a real one.
+Phase 7 of 10: it gathers facts from the ML database, searches news the website sends it,
+writes match, team, player and news analyses, stores them, and the website shows an approved
+match analysis to people entitled to that prediction. It has only been tested with stand-in
+models, never a real one. It is not yet part of the deployment files in `deploy/`.
 
 ## Setup
 
@@ -16,7 +16,9 @@ and it has only been tested with stand-in models, never a real one.
 2. `npm run ai:setup` creates `ai-service/.venv` and installs `requirements.txt`.
 3. Add the settings below to the project's root `.env`. Never commit that file.
 4. `npm run ai:test` (needs no key and makes no network calls).
-5. `npm run ai:start` serves on `http://127.0.0.1:8100`.
+5. `npm run db:migrate` creates the `ai_analyses` and `ai_analysis_logs` tables.
+6. `npm run ai:start` serves on `http://127.0.0.1:8100`. The website's backend reads the same
+   `AI_SERVICE_TOKEN` from this `.env` (restart it after setting it).
 
 ## Settings
 
@@ -30,6 +32,7 @@ and it has only been tested with stand-in models, never a real one.
 | `AI_SERVICE_PORT` | Default 8100. |
 | `AI_SERVICE_HOST` | Default `127.0.0.1`. Change only inside a private network. |
 | `AI_LLM_TIMEOUT_SECONDS`, `AI_LLM_MAX_RETRIES`, `AI_MAX_OUTPUT_TOKENS` | Defaults 60, 2, 1500. |
+| `AI_DAILY_LIMIT` | Generations a day, default 100; 0 stops them. Counted from midnight UTC. |
 
 Only the OpenAI integration is installed. For another provider, also install
 `langchain-google-genai`, `langchain-groq` or `langchain-anthropic` in the same environment.
@@ -50,10 +53,14 @@ python -c "import secrets; print(secrets.token_hex(32))"
 | `GET /ai/data/teams/{id}?format=` | `X-Internal-Token` | a team's recent results |
 | `GET /ai/data/players/{id}` | `X-Internal-Token` | cricket batting and bowling over 24 months |
 | `POST /ai/news/search` | `X-Internal-Token` | the passages of the supplied articles that match |
-| `POST /ai/analyze/match/{id}` | `X-Internal-Token` | a written match analysis; body `{"articles": [...]}` optional |
-| `POST /ai/analyze/team/{id}?format=` | `X-Internal-Token` | a team analysis |
-| `POST /ai/analyze/player/{id}` | `X-Internal-Token` | a player analysis (cricket only has figures) |
-| `POST /ai/analyze/news` | `X-Internal-Token` | an article's summary, names, importance and linked matches |
+| `POST /ai/analyze/match/{id}?force=` | `X-Internal-Token` | writes and stores a match analysis, or returns the stored one |
+| `POST /ai/analyze/team/{id}?format=&force=` | `X-Internal-Token` | the same for a team |
+| `POST /ai/analyze/player/{id}` | `X-Internal-Token` | the same for a player (cricket only has figures) |
+| `POST /ai/analyze/news` | `X-Internal-Token` | the same for an article, with linked matches |
+| `GET /ai/analyses/{kind}/{id}` | `X-Internal-Token` | the newest and the approved stored analysis |
+| `POST /ai/analyses/{analysis}/approve` | `X-Internal-Token` | approve one that passed the checks |
+| `POST /ai/analyses/{kind}/{id}/withdraw` | `X-Internal-Token` | stop showing the approved one |
+| `GET /ai/usage?days=` | `X-Internal-Token` | requests and tokens by outcome, recent failures |
 
 IDs are the ML database's (the website stores a match's as `ml:<id>`).
 
@@ -69,15 +76,15 @@ IDs are the ML database's (the website stores a match's as `ml:<id>`).
 - Every gap is listed under `unavailable`, with the reason.
 - The match data includes the probabilities, which are paid content: the website's backend must check
   the viewer's purchase before showing any of it.
-- Database sessions are read-only. In production, also give the service a database user with only
-  `SELECT` rights.
+- Facts are read in read-only sessions. Only the two `ai_` tables are written. In production, give
+  the service a database user with `SELECT` on the rest and writes on those two only.
 
 Database tests use `tusky_test` (run `npm test` once to create it) and are skipped without it.
 
 ## News search
 
 The articles live in the website's database, so the caller sends them with each request
-(at most 300) and nothing is stored here. Send only published ones.
+(at most 300) and the articles are not stored here. Send only published ones.
 
 ```json
 {"teams": ["India", "New Zealand"], "category": "Cricket", "query": "", "as_of": "2026-11-29T04:00:00Z",
@@ -115,9 +122,20 @@ and a failed check gets one more attempt with the reasons (a LangGraph workflow)
   another side the favourite.
 - **The checks are not proof.** A false statement made only in words can pass, and so can a wrong
   use of a number that appears somewhere else in the facts. Read real output before selling it.
-- Every call may cost money. `usage` gives the tokens, and `input_hash` is unchanged while the
-  inputs are, so the caller can avoid generating the same thing twice. Neither is stored yet.
-- A provider failure is a 502 and an unconfigured model a 503.
+- Every generation may cost money. While the inputs are unchanged (`input_hash`) the stored text is
+  returned instead, unless `force` is set. Tokens and failures are logged.
+- A provider failure is a 502, an unconfigured model or unreachable database a 503, and the daily
+  limit a 429.
+
+## On the website
+
+- Only matches imported from the ML service (`ml:<id>`) can have one.
+- An admin writes it (Admin > Predictions > the robot button), reads it and approves it. Nothing
+  is written or shown by itself.
+- A buyer, free-trial or subscription viewer of that match then sees it. Everyone else gets nothing,
+  not even whether one exists.
+- It is hidden again if the published probabilities change; write and approve a new one.
+- Team, player and news analyses have service routes but no screens yet.
 
 ## Which probabilities, and why
 

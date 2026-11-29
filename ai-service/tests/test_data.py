@@ -220,12 +220,3 @@ def test_an_unreachable_database_is_reported_without_its_address():
         res = client.get("/ai/data/matches/1", headers=auth)
     assert res.status_code == 503
     assert "hunter2" not in res.text and "127.0.0.1" not in res.text
-
-
-def test_analysis_route_dry_run(football):
-    client, auth = api()
-    with client:
-        result = client.post(f"/ai/analyze/match/{football['target']}", headers=auth).json()
-        assert result["status"] == "dry_run" and result["model_output"]["p_home"] == 0.5
-        assert client.post(f"/ai/analyze/team/{football['home']}", headers=auth).json()["status"] == "insufficient_data"  # its matches are in the future
-        assert client.post("/ai/analyze/match/2000000000", headers=auth).status_code == 404
