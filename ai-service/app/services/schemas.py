@@ -89,6 +89,8 @@ class ModelOutput(BaseModel):
     expected_home_score: float | None
     expected_away_score: float | None
     features: dict | None
+    # football GLM only: each input group's effect on expected goals; positive favours home
+    factors: dict[str, float] | None = None
     generated_at: datetime
 
 

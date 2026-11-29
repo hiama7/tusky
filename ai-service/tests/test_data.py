@@ -158,6 +158,16 @@ def test_prediction_written_after_kickoff_is_ignored(football, database):
     model = gather(database, football["target"]).model
     assert model.model_version == "test-2030-01-31"
     assert (model.p_home, model.p_draw, model.p_away) == (0.5, 0.3, 0.2)
+    assert model.factors is None  # a prediction stored without them
+    conn_factors = psycopg.connect(TEST_URL)
+    with conn_factors:
+        conn_factors.execute(
+            """update predictions set details = '{"factors": {"rest": 0.03}}', updated_at = updated_at
+                where match_id = %s and model_version = 'test-2030-01-31'""",
+            (football["target"],),
+        )
+    conn_factors.close()
+    assert gather(database, football["target"]).model.factors == {"rest": 0.03}
 
 
 def test_gaps_are_declared_and_the_hash_follows_the_facts(football, database):

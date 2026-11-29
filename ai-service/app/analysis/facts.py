@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timezone
 
 from ..services.schemas import MatchEvidence, PlayedMatch, PlayerFigures, PlayerProfile, Record, TeamFacts, TeamProfile
+from .probabilities import Shown
 
 RESULTS_SHOWN = 10
 PLAYERS_SHOWN = 13
@@ -70,49 +71,36 @@ def _gaps(unavailable: dict[str, str], notes: list[str]) -> list[str]:
     return lines
 
 
-def _outcomes(evidence: MatchEvidence) -> list[tuple[str, float]]:
-    """(side, probability); a draw the sport does not have is left out."""
-    model = evidence.model
-    outcomes = [("home", model.p_home), ("draw", model.p_draw), ("away", model.p_away)]
-    return [(side, p) for side, p in outcomes if side != "draw" or p > 0]
-
-
-def favourite(evidence: MatchEvidence) -> str | None:
-    """"home", "draw" or "away": what the model rates highest."""
-    return max(_outcomes(evidence), key=lambda o: o[1])[0] if evidence.model else None
-
-
-def probability_statement(evidence: MatchEvidence) -> str | None:
-    """The one place probabilities are put into words: by code, so they cannot be altered."""
-    if not evidence.model:
-        return None
-    names = {"home": f"{evidence.match.home_team} to win", "draw": "a draw", "away": f"{evidence.match.away_team} to win"}
-    parts = [f"{names[side]} {p * 100:.1f}%" for side, p in _outcomes(evidence)]
-    return f"The model's probabilities: {', '.join(parts[:-1])} and {parts[-1]}."
-
-
-def probability_lines(evidence: MatchEvidence, *, with_values: bool = True) -> list[str]:
+def probability_lines(evidence: MatchEvidence, shown: Shown | None, *, with_values: bool = True) -> list[str]:
     model, match = evidence.model, evidence.match
-    if not model:
-        return ["MODEL PROBABILITIES: none stored for this match"]
+    if not shown:
+        return ["PROBABILITIES: none for this match"]
     names = {"home": f"{match.home_team} win", "draw": "draw", "away": f"{match.away_team} win"}
-    lines = ["MODEL PROBABILITIES (from the prediction model; shown to readers beside your text, so do not write them):"]
+    title = "MODEL PROBABILITIES" if shown.basis == "model" else "PUBLISHED PROBABILITIES"
+    lines = [f"{title} (shown to readers beside your text, so do not write them):"]
     if with_values:
-        lines += [f"  {names[side]}: {p * 100:.1f}%" for side, p in _outcomes(evidence)]
-    lines.append(f"  Rated highest: {names[favourite(evidence)]}")
-    if model.expected_home_score is not None and model.expected_away_score is not None:
-        lines.append(f"  Expected score: {match.home_team} {model.expected_home_score:.1f}, {match.away_team} {model.expected_away_score:.1f}")
+        lines += [f"  {names[side]}: {value:.1f}%" for side, value in shown.values]
+    lines.append(f"  Rated highest: {names[shown.favourite]}")
+    if shown.basis == "model":
+        if model.expected_home_score is not None and model.expected_away_score is not None:
+            lines.append(f"  Expected score: {match.home_team} {model.expected_home_score:.1f}, {match.away_team} {model.expected_away_score:.1f}")
+        if shown.factors:
+            lines.append("WHAT PUSHES THE MODEL'S EXPECTED GOALS (these, and only these, are known to move it):")
+            lines += [
+                f"  {f.factor}: {f.strength}" + (f", towards {f.favours}" if f.favours else "")
+                for f in shown.factors
+            ]
     return lines
 
 
-def match_sheet(evidence: MatchEvidence, *, with_probabilities: bool = True) -> str:
+def match_sheet(evidence: MatchEvidence, shown: Shown | None, *, with_probabilities: bool = True) -> str:
     """Without probabilities it is what the written text is checked against."""
     m = evidence.match
     lines = [
         f"MATCH: {m.home_team} (listed first) v {m.away_team}",
         f"Sport: {m.sport}. Competition: {m.competition or 'not recorded'}. Format: {m.format or 'not applicable'}.",
         f"Starts: {m.kickoff.astimezone(timezone.utc):%Y-%m-%d %H:%M} UTC. Venue: {m.venue or 'not recorded'}.",
-        *probability_lines(evidence, with_values=with_probabilities),
+        *probability_lines(evidence, shown, with_values=with_probabilities),
         *_team("HOME SIDE", evidence.home, "home"),
         *_team("AWAY SIDE", evidence.away, "away"),
     ]

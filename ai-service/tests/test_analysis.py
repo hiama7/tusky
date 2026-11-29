@@ -15,6 +15,7 @@ from app.ai.writer import DRY_RUN_TEXT, LLMFailed, build_writer, dry_run
 from app.analysis import service
 from app.analysis.checks import check_players, check_text
 from app.analysis.facts import match_sheet
+from app.analysis.probabilities import Published, shown_probabilities
 from app.analysis.schemas import KeyPlayer, MatchText, NewsText, PlayerText, Side
 from app.core.config import load_settings
 from app.main import create_app
@@ -147,7 +148,7 @@ def test_the_input_hash_follows_the_inputs():
 
 
 def test_rounded_and_listed_numbers_pass():
-    sheet = match_sheet(evidence())
+    sheet = match_sheet(evidence(), shown_probabilities(evidence()))
     assert check_text(text(model_explanation="Expected goals 1.6 and 0.9, about 2 and 1."), sheet, GAPS) == []
     assert check_players(["Éa Player"], ["Ea Player"]) == []
 
@@ -248,3 +249,70 @@ def test_the_openai_path_asks_for_strict_structure_and_counts_tokens(monkeypatch
     parsed, used_in, used_out = build_writer(SETTINGS)([HumanMessage("hello")], schema)
     assert isinstance(parsed, schema) and (used_in, used_out) == (11, 7)
     assert sent["response_format"]["json_schema"]["strict"] is True
+
+
+FACTORS = {"home_advantage": 0.097, "strength_ratings": 0.31, "scoring_form": -0.03, "rest": 0.001, "unknown_group": 5.0}
+
+
+def with_factors():
+    e = evidence()
+    e.model.factors = FACTORS
+    return e
+
+
+def run(writer, published=None):
+    return service.analyse_match(SETTINGS, writer, with_factors(), [], published)
+
+
+def test_model_factors_are_put_into_words_without_numbers():
+    writer = Scripted(text())
+    result = run(writer)
+    assert result.probability_basis == "model"
+    assert [(f.factor, f.favours, f.strength) for f in result.model_factors] == [
+        ("the strength ratings", "Alpha", "strong"), ("home advantage", "Alpha", "moderate"),
+        ("recent scoring and conceding", "Beta", "slight"), ("days of rest", None, "negligible"),
+    ]
+    sent = writer.seen[0][-1].content
+    assert "the strength ratings: strong, towards Alpha" in sent and "0.31" not in sent and "unknown_group" not in sent
+
+
+def test_the_websites_matching_numbers_are_used_as_written():
+    result = run(Scripted(text()), Published(team_a=52.41, draw=27.59, team_b=20.0))
+    assert result.probability_basis == "model" and result.model_factors
+    assert result.probability_statement == "The model's probabilities: Alpha to win 52.41%, a draw 27.59% and Beta to win 20%."
+
+
+@pytest.mark.parametrize("published", [
+    Published(team_a=20, draw=25, team_b=55, source="manual"),
+    Published(team_a=52.4, draw=27.6, team_b=20, source="manual"),  # an admin's, even if equal
+    Published(team_a=45, draw=30, team_b=25),  # an older or newer model run than the stored one
+])
+def test_numbers_that_are_not_the_models_get_no_explanation(published):
+    writer = Scripted(text(model_explanation=None, summary="A close one."))
+    result = run(writer, published)
+    assert result.status == "ok", result.problems
+    assert (result.probability_basis, result.model_factors) == ("published", [])
+    assert result.probability_statement.startswith("Published probabilities:")
+    sent = writer.seen[0][-1].content
+    assert "PUBLISHED PROBABILITIES" in sent and "WHAT PUSHES" not in sent and "Expected score" not in sent
+    assert result.model_output.p_home == 0.524 and result.published == published
+    assert any("not the stored model's output" in note for note in result.notes)
+    assert result.input_hash != run(Scripted(text())).input_hash
+
+
+def test_the_favourite_follows_the_published_numbers():
+    published = Published(team_a=20, draw=25, team_b=55, source="manual")
+    bad = text(model_explanation=None, summary="Alpha are the favourites.")
+    assert any("favourite" in p for p in run(Scripted(bad, bad), published).problems)
+
+
+def test_published_numbers_work_without_a_stored_prediction():
+    result = service.analyse_match(SETTINGS, Scripted(text(model_explanation=None, summary="A close one.")),
+                                   evidence(model=False), [], Published(team_a=60, team_b=40))
+    assert result.status == "ok", result.problems
+    assert result.probability_statement == "Published probabilities: Alpha to win 60% and Beta to win 40%."
+
+
+def test_published_numbers_must_add_up():
+    with pytest.raises(ValueError):
+        Published(team_a=60, draw=30, team_b=30)

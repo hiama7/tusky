@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from ..services.schemas import ModelOutput
+from .probabilities import Factor, Published
 
 
 class _Written(BaseModel):
@@ -104,7 +105,10 @@ class Result(BaseModel):
 class MatchAnalysis(Result):
     match_id: int
     model_output: ModelOutput | None  # copied from the ML service, never written by the model
-    probability_statement: str | None = None  # written by code from model_output
+    published: Published | None = None  # the website's numbers, as the caller sent them
+    probability_basis: Literal["model", "published"] | None = None
+    probability_statement: str | None = None  # written by code
+    model_factors: list[Factor] = []
     analysis: MatchText | None = None
 
 

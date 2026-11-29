@@ -93,7 +93,8 @@ def results_missing(conn, team_id: int, competition_id: int, since: datetime, be
 def stored_prediction(conn, match_id: int, kickoff: datetime) -> dict | None:
     """The newest prediction that was written before the match started."""
     return conn.execute(
-        """select model_version, p_home, p_draw, p_away, exp_home_score, exp_away_score, features, updated_at
+        """select model_version, p_home, p_draw, p_away, exp_home_score, exp_away_score, features,
+                  details -> 'factors' as factors, updated_at
              from predictions where match_id = %(id)s and updated_at < %(kickoff)s
             order by updated_at desc, id desc limit 1""",
         {"id": match_id, "kickoff": kickoff},

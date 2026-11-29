@@ -193,7 +193,7 @@ def match_evidence(conn: psycopg.Connection, match_id: int, now: datetime | None
     model = None if not p else ModelOutput(
         model_version=p["model_version"], p_home=p["p_home"], p_draw=p["p_draw"], p_away=p["p_away"],
         expected_home_score=p["exp_home_score"], expected_away_score=p["exp_away_score"],
-        features=p["features"], generated_at=p["updated_at"],
+        features=p["features"], factors=p["factors"], generated_at=p["updated_at"],
     )
 
     home = facts(m["home_team_id"], m["home_name"], "home")
