@@ -40,7 +40,7 @@ class Settings(BaseModel):
     port: int = Field(8100, ge=1, le=65535)
     timeout_seconds: float = Field(60, gt=0, le=600)
     max_retries: int = Field(2, ge=0, le=10)
-    max_output_tokens: int = Field(1500, ge=100, le=16000)
+    max_output_tokens: int = Field(3000, ge=100, le=16000)  # a ceiling; a match analysis is long
     daily_limit: int = Field(100, ge=0, le=100_000)  # generations a day; 0 stops them
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 

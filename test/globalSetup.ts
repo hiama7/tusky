@@ -11,7 +11,9 @@ export default async function setup() {
   const admin = new pg.Client({ connectionString: ADMIN_URL, connectionTimeoutMillis: 2_000 });
   try {
     await admin.connect();
-  } catch {
+  } catch (err) {
+    // in CI a database test that silently did not run proves nothing
+    if (process.env.REQUIRE_TEST_DB) throw new Error("REQUIRE_TEST_DB is set but Postgres is not reachable", { cause: err });
     process.env.TUSKY_DB_AVAILABLE = "0";
     console.warn("[test] Postgres not reachable on :5433 — DB integration tests will be skipped");
     return;

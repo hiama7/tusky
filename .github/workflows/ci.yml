@@ -62,6 +62,8 @@ jobs:
   data-and-ml:
     name: Ingestion, ML and AI service (Postgres)
     runs-on: ubuntu-latest
+    env:
+      REQUIRE_TEST_DB: '1' # a skipped database test fails the job
     services:
       postgres:
         image: postgres:17
