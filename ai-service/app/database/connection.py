@@ -1,8 +1,9 @@
-"""A small connection pool whose every session is read-only.
+"""Small connection pools. The one used for facts is read-only in every session.
 
-Read-only is set by the session, which stops this service's own code from writing. A
-database role with only SELECT rights would also stop anything else using the same
-password; create one for a real deployment.
+Read-only is set by the session, which stops that code from writing. Stored analyses use
+a second, writing pool (`read_only=False`) that only `store.py` is given. For a real
+deployment, create a database role with SELECT on the ML tables and writes on the two
+`ai_` tables only.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 SESSION = "-c default_transaction_read_only=on -c statement_timeout=15000 -c timezone=UTC"
+WRITING_SESSION = "-c statement_timeout=15000 -c timezone=UTC"
 
 
 class DatabaseUnavailable(RuntimeError):
@@ -23,7 +25,8 @@ class DatabaseUnavailable(RuntimeError):
 
 
 class Database:
-    def __init__(self, url: str | None, *, max_size: int = 4, wait_seconds: float = 5):
+    def __init__(self, url: str | None, *, max_size: int = 4, wait_seconds: float = 5, read_only: bool = True):
+        self._session = SESSION if read_only else WRITING_SESSION
         self._url = url
         self._max_size = max_size
         self._wait = wait_seconds
@@ -44,7 +47,7 @@ class Database:
                     min_size=1,
                     max_size=self._max_size,
                     timeout=self._wait,
-                    kwargs={"options": SESSION, "row_factory": dict_row, "connect_timeout": 5},
+                    kwargs={"options": self._session, "row_factory": dict_row, "connect_timeout": 5},
                     check=ConnectionPool.check_connection,
                     open=True,
                 )

@@ -27,6 +27,8 @@ export default defineConfig({
       RAZORPAY_WEBHOOK_SECRET: 'unit_test_webhook_secret',
       SMTP_HOST: '',
       ML_DATABASE_URL: '', // tests inject their own ML data
+      AI_SERVICE_TOKEN: '', // tests stand in for the AI service
+      AI_SERVICE_URL: 'http://127.0.0.1:8100',
       FOOTBALL_DATA_API_KEY: '', // no real calls from tests
       GNEWS_API_KEY: '',
       NEWS_PROVIDER: 'none',

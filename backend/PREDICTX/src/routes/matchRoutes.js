@@ -1,5 +1,6 @@
 // /api/sports, /api/tournaments, /api/matches — public catalogue (optional login).
 import { Router } from 'express';
+import * as ai from '../controllers/analysisController.js';
 import * as c from '../controllers/matchController.js';
 import * as p from '../controllers/predictionController.js';
 import { optionalUser } from '../middleware/authMiddleware.js';
@@ -21,5 +22,6 @@ r.get('/:id/standings', validate({ params: idParam }), c.matchStandings);
 r.get('/:id/players', validate({ params: idParam }), c.matchPlayers);
 r.get('/:id/news', validate({ params: idParam }), c.matchNews);
 r.get('/:id/prediction', optionalUser, validate({ params: idParam }), p.getPrediction);
+r.get('/:id/analysis', optionalUser, validate({ params: idParam }), ai.forViewer);
 
 export default r;

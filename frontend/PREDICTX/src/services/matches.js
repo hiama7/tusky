@@ -32,4 +32,6 @@ export const getMatchNews = (matchId) => get(`/matches/${matchId}/news`).then((d
 
 /** → { locked: true, price, available } or { locked: false, unlockReason, prediction } */
 export const getPrediction = (matchId) => get(`/matches/${matchId}/prediction`);
+/** → { locked, available, analysis? }; the text arrives only for entitled viewers. */
+export const getMatchAnalysis = (matchId) => get(`/matches/${matchId}/analysis`);
 export const getPredictions = () => get('/predictions', { query: { limit: 100 } }).then((d) => d.items);

@@ -16,6 +16,13 @@ export const getIntegrations = () => get('/admin/integrations', A);
 export const syncMlPredictions = (publish) => post('/admin/integrations/ml/sync', { publish }, A);
 export const importNews = () => post('/admin/integrations/news/import', undefined, A);
 
+// AI match analysis
+export const getAdminAnalysis = (matchId) => get(`/admin/matches/${matchId}/analysis`, A);
+export const generateAnalysis = (matchId, force) => post(`/admin/matches/${matchId}/analysis`, { force }, A);
+export const approveAnalysis = (matchId, analysisId) => post(`/admin/matches/${matchId}/analysis/approve`, { analysisId }, A);
+export const withdrawAnalysis = (matchId) => post(`/admin/matches/${matchId}/analysis/withdraw`, {}, A);
+export const getAiStatus = () => get('/admin/ai', A);
+
 // users
 export const getUsers = (query) => get('/admin/users', { ...A, query: { limit: 100, ...query } });
 export const getUser = (id) => get(`/admin/users/${id}`, A);

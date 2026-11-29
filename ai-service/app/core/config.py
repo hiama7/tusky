@@ -41,6 +41,7 @@ class Settings(BaseModel):
     timeout_seconds: float = Field(60, gt=0, le=600)
     max_retries: int = Field(2, ge=0, le=10)
     max_output_tokens: int = Field(1500, ge=100, le=16000)
+    daily_limit: int = Field(100, ge=0, le=100_000)  # generations a day; 0 stops them
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
 
@@ -68,6 +69,7 @@ def load_settings(environ: Mapping[str, str] | None = None, env_file: Path | Non
         "timeout_seconds": value("AI_LLM_TIMEOUT_SECONDS"),
         "max_retries": value("AI_LLM_MAX_RETRIES"),
         "max_output_tokens": value("AI_MAX_OUTPUT_TOKENS"),
+        "daily_limit": value("AI_DAILY_LIMIT"),
         "log_level": level,
     }
     return Settings(**{k: v for k, v in fields.items() if v is not None})

@@ -47,6 +47,9 @@ const schema = z.object({
   // 0 = no automatic sync. Automatic syncs import drafts unless ML_SYNC_PUBLISH=true.
   ML_SYNC_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(0),
   ML_SYNC_PUBLISH: bool,
+  // The internal AI service (ai-service). Without the shared token, AI analysis is off.
+  AI_SERVICE_URL: z.string().url().default('http://127.0.0.1:8100'),
+  AI_SERVICE_TOKEN: z.string().optional().default(''),
   LOG_LEVEL: z.string().default('info'),
   // Reports group revenue by local day; 330 = IST (UTC+5:30).
   REPORT_TZ_OFFSET_MINUTES: z.coerce.number().int().min(-720).max(840).default(330),
@@ -67,12 +70,12 @@ export const env = {
   razorpayEnabled: Boolean(parsed.data.RAZORPAY_KEY_ID && parsed.data.RAZORPAY_KEY_SECRET),
 };
 
-// The data-API keys and alert webhook may instead live in the project-root .env. Only
+// The data-API keys, alert webhook and AI token may instead live in the project-root .env. Only
 // these are taken from it (it also holds the ML service's own DATABASE_URL).
 if (!env.isTest) {
   try {
     const root = parseEnv(readFileSync(new URL('../../../../.env', import.meta.url), 'utf8'));
-    for (const key of ['FOOTBALL_DATA_API_KEY', 'GNEWS_API_KEY', 'ALERT_WEBHOOK_URL']) env[key] ||= root[key] || '';
+    for (const key of ['FOOTBALL_DATA_API_KEY', 'GNEWS_API_KEY', 'ALERT_WEBHOOK_URL', 'AI_SERVICE_TOKEN']) env[key] ||= root[key] || '';
   } catch {
     /* no root .env */
   }
