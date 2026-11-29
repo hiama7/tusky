@@ -154,6 +154,12 @@ node ml-service/run.mjs bench        # compare model kinds against an oracle on 
 - **Model selection**: three candidates (GLM or linear, gradient boosting, and an equal-weight ensemble of the two) are scored with a rolling-origin backtest. The newest half of the matches is split into 4 blocks, and each block is predicted by a model fitted only on the matches before it. Selection uses RPS for football and log-loss for basketball, and the winner is refitted on all the data. A tested temperature-calibration layer made held-out results worse, so it is not used. The report in `artifacts/<sport>/report.json` compares it with a base-rate baseline and includes a calibration table.
 - The scheduler's daily `syncRecentResults` job re-fetches the last two days so finished matches get their scores and become new training data.
 
+## AI match analysis (ai-service, Python)
+
+`ai-service/` uses LangChain to explain a match's published probabilities in plain words. It never
+makes or changes a probability, an admin approves each text, and it is off until configured. It has
+not yet been used with a real model. Setup and troubleshooting: [docs/AI_ANALYSIS.md](docs/AI_ANALYSIS.md).
+
 ## Budget notes (free tiers)
 
 - Fixtures cost **1 request per day per sport**, regardless of the league filter.
@@ -170,6 +176,9 @@ packages/providers  API-Sports client (quota guard + throttle), football/basketb
 scheduler/          cron jobs
 scrapper-service/   workers, LangGraph agent, CLI scripts
 ml-service/         Python: features, models, train/predict CLI (writes `predictions`)
+ai-service/         Python: FastAPI + LangChain match explanations (internal)
+backend/PREDICTX/   website API (Express, MariaDB)
+frontend/PREDICTX/  website (React)
 ```
 
 ## Tests
@@ -178,6 +187,7 @@ ml-service/         Python: features, models, train/predict CLI (writes `predict
 npm test   # unit tests + pipeline integration test (uses a separate tusky_test DB; skipped if Postgres is down)
 npm run typecheck
 npm run ml:test   # Python: features, models, and a Postgres round trip against tusky_test
+npm run ai:test   # Python: the AI service, with stand-in models
 ```
 
 `npm test` goes through `test/run-vitest.mjs`, which changes the drive letter to uppercase. Vitest 5 breaks on Windows when the working directory starts with a lowercase `c:\`.
