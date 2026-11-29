@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .api import ai_routes
+from .api import ai_routes, data_routes
 from .core.config import Settings, load_settings
 from .core.logging import configure_logging
+from .database.connection import Database
 
 log = logging.getLogger("tusky_ai")
 
@@ -17,10 +19,19 @@ log = logging.getLogger("tusky_ai")
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     configure_logging(settings.log_level)
+    database = Database(settings.database_url.get_secret_value() if settings.database_url else None)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        database.close()
+
     # no interactive docs or schema: the only caller is our own backend
-    app = FastAPI(title="TUSKY AI", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="TUSKY AI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
+    app.state.database = database
     app.include_router(ai_routes.router)
+    app.include_router(data_routes.router)
 
     @app.get("/health")
     def liveness() -> dict[str, str]:

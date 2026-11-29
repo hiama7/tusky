@@ -34,6 +34,8 @@ class Settings(BaseModel):
     model: str | None = None
     api_key: SecretStr | None = None
     service_token: SecretStr | None = None
+    # the ML service's PostgreSQL; it carries a password, so it is a secret
+    database_url: SecretStr | None = None
     host: str = "127.0.0.1"
     port: int = Field(8100, ge=1, le=65535)
     timeout_seconds: float = Field(60, gt=0, le=600)
@@ -59,6 +61,8 @@ def load_settings(environ: Mapping[str, str] | None = None, env_file: Path | Non
         "model": value("AI_MODEL"),
         "api_key": value(KEY_VARIABLES.get(provider, "")),
         "service_token": value("AI_SERVICE_TOKEN"),
+        # DATABASE_URL is shared with other services: use it only when it is a PostgreSQL one
+        "database_url": next((u for u in (value("ML_DATABASE_URL"), value("DATABASE_URL")) if u and u.startswith("postgres")), None),
         "host": value("AI_SERVICE_HOST"),
         "port": value("AI_SERVICE_PORT"),
         "timeout_seconds": value("AI_LLM_TIMEOUT_SECONDS"),
