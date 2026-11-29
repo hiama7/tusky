@@ -117,8 +117,9 @@ def _generate(
             result = build(writer)
         except LLMFailed as err:
             failure = str(err)
-            _db(request, lambda c: store.log(c, kind, subject_id, "error", took(), error=failure,
-                                             usage={"provider": settings.provider, "model": settings.model}))
+            spent = {"provider": settings.provider, "model": settings.model,
+                     "input_tokens": err.input_tokens, "output_tokens": err.output_tokens}
+            _db(request, lambda c: store.log(c, kind, subject_id, "error", took(), error=failure, usage=spent))
             raise HTTPException(502, failure) from err
 
         data = result.model_dump(mode="json")

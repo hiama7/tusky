@@ -9,8 +9,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import get_args, get_origin
 
+from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import BaseMessage
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from ..core.config import Settings
 from .llm import build_chat_model
@@ -23,6 +24,20 @@ DRY_RUN_TEXT = "Dry run: no model was called."
 
 class LLMFailed(RuntimeError):
     """The model could not be reached or refused. The message is safe to show an admin."""
+
+    def __init__(self, message: str, input_tokens: int | None = None, output_tokens: int | None = None):
+        super().__init__(message)
+        self.input_tokens, self.output_tokens = input_tokens, output_tokens
+
+
+def _failure(err: Exception) -> LLMFailed:
+    # only the type: provider error text can repeat parts of the request or key
+    kind = type(err).__name__
+    if kind == "LengthFinishReasonError":  # billed all the same, so keep the count
+        usage = getattr(getattr(err, "completion", None), "usage", None)
+        return LLMFailed("the reply was cut off before it finished: raise AI_MAX_OUTPUT_TOKENS",
+                         getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None))
+    return LLMFailed(f"the model request failed ({kind})")
 
 
 def _stand_in(annotation):
@@ -54,9 +69,10 @@ def build_writer(settings: Settings) -> Writer:
     def write(messages: list[BaseMessage], schema: type[BaseModel]) -> Answer:
         try:
             reply = model.with_structured_output(schema, include_raw=True).invoke(messages)
+        except (ValidationError, OutputParserException):
+            return None, None, None  # a reply in the wrong shape: let the workflow ask again
         except Exception as err:  # noqa: BLE001 - providers raise many types
-            # only the type: provider error text can repeat parts of the request or key
-            raise LLMFailed(f"the model request failed ({type(err).__name__})") from err
+            raise _failure(err) from err
         used = getattr(reply.get("raw"), "usage_metadata", None) or {}
         return reply.get("parsed"), used.get("input_tokens"), used.get("output_tokens")
 

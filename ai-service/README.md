@@ -5,7 +5,7 @@ probability.** It is internal: only the website's backend should be able to reac
 
 ## Status
 
-Phase 8 of 10: it gathers facts from the ML database, searches news the website sends it,
+Phase 9 of 10: it gathers facts from the ML database, searches news the website sends it,
 writes match, team, player and news analyses, stores them, and the website shows an approved
 match analysis to people entitled to that prediction. It has only been tested with stand-in
 models, never a real one. It is not yet part of the deployment files in `deploy/`.
@@ -31,7 +31,7 @@ models, never a real one. It is not yet part of the deployment files in `deploy/
 | `ML_DATABASE_URL` | The ML service's PostgreSQL. Without it, `DATABASE_URL` is used if it is a PostgreSQL address. |
 | `AI_SERVICE_PORT` | Default 8100. |
 | `AI_SERVICE_HOST` | Default `127.0.0.1`. Change only inside a private network. |
-| `AI_LLM_TIMEOUT_SECONDS`, `AI_LLM_MAX_RETRIES`, `AI_MAX_OUTPUT_TOKENS` | Defaults 60, 2, 1500. |
+| `AI_LLM_TIMEOUT_SECONDS`, `AI_LLM_MAX_RETRIES`, `AI_MAX_OUTPUT_TOKENS` | Defaults 60, 2, 3000. |
 | `AI_DAILY_LIMIT` | Generations a day, default 100; 0 stops them. Counted from midnight UTC. |
 
 Only the OpenAI integration is installed. For another provider, also install
@@ -78,8 +78,6 @@ IDs are the ML database's (the website stores a match's as `ml:<id>`).
   the viewer's purchase before showing any of it.
 - Facts are read in read-only sessions. Only the two `ai_` tables are written. In production, use
   the limited login in `sql/roles.sql`.
-
-Database tests use `tusky_test` (run `npm test` once to create it) and are skipped without it.
 
 ## News search
 
@@ -186,6 +184,20 @@ What remains:
 - The daily limit is checked per request; several different matches written at the same moment
   could pass it by a few.
 - Python packages have not been checked against a vulnerability database.
+
+## Tests
+
+`npm run ai:test` uses stand-in models only: no key, no network, no cost.
+
+- Database tests use `tusky_test` (run `npm test` once to create it) and are skipped without it.
+  With `REQUIRE_TEST_DB=1`, as in CI, a skipped test counts as a failure.
+- Replies from the provider (cut off, refused, badly formed, errors, timeouts) are tested with the
+  real OpenAI client against a local stand-in.
+- `contract/` holds the request the website sends and the result it reads. Both test suites check
+  against it; after a deliberate change run `UPDATE_CONTRACT=1 npm run ai:test`, then the backend's.
+
+Not covered: a real model, the website's screens (there are no frontend tests), and the two
+services running together, which has only been checked by hand.
 
 ## Privacy
 
