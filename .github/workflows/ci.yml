@@ -89,3 +89,19 @@ jobs:
       - run: npm test
       - run: npm run ml:setup
       - run: npm run ml:test
+
+  ai-service:
+    name: AI service (no model calls)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - run: node ai-service/run.mjs setup
+      - run: node ai-service/run.mjs test
