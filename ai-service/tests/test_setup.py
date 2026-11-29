@@ -87,13 +87,15 @@ def test_protected_routes_refuse(configured, sent):
 
 def test_health_reports_a_missing_model_without_leaking_the_key():
     res = client(AI_SERVICE_TOKEN=TOKEN, OPENAI_API_KEY="sk-very-secret").get("/ai/health", headers={"X-Internal-Token": TOKEN})
-    assert res.json() == {"status": "degraded", "llm": {"provider": "openai", "model": None, "configured": False, "problem": "AI_MODEL is not set"}}
+    assert res.json()["status"] == "degraded"
+    assert res.json()["llm"] == {"provider": "openai", "model": None, "configured": False, "problem": "AI_MODEL is not set"}
     assert "sk-very-secret" not in res.text
 
 
-def test_health_is_ok_with_a_configured_model():
+def test_health_is_degraded_without_a_database():
     res = client(AI_SERVICE_TOKEN=TOKEN, AI_PROVIDER="fake").get("/ai/health", headers={"X-Internal-Token": TOKEN})
-    assert res.json()["status"] == "ok"
+    assert res.json()["status"] == "degraded"
+    assert res.json()["database"] == {"configured": False, "reachable": False}
 
 
 def test_interactive_docs_are_off():

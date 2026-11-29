@@ -19,9 +19,15 @@ class LLMStatus(BaseModel):
     problem: str | None = None
 
 
+class DatabaseStatus(BaseModel):
+    configured: bool
+    reachable: bool
+
+
 class AIHealth(BaseModel):
     status: str
     llm: LLMStatus
+    database: DatabaseStatus
 
 
 @router.get("/health", response_model=AIHealth)
@@ -32,7 +38,10 @@ def ai_health(request: Request) -> AIHealth:
         build_chat_model(settings)
     except LLMNotConfigured as err:
         problem = str(err)
+    database = request.app.state.database
+    reachable = database.configured and database.reachable()
     return AIHealth(
-        status="degraded" if problem else "ok",
+        status="ok" if not problem and reachable else "degraded",
+        database=DatabaseStatus(configured=database.configured, reachable=reachable),
         llm=LLMStatus(provider=settings.provider, model=settings.model, configured=problem is None, problem=problem),
     )
