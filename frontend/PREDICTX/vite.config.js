@@ -37,6 +37,8 @@ export default defineConfig({
   },
   preview: {
     port: 4173,
+    // Lets a Cloudflare quick tunnel (https://…trycloudflare.com) serve the built site.
+    allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api': { target: API_TARGET, changeOrigin: false },
       '/uploads': { target: API_TARGET, changeOrigin: false },
