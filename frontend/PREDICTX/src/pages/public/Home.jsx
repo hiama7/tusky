@@ -1,9 +1,9 @@
 // Homepage: hero, stats, sport categories, featured matches, how it works,
 // pricing, about.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, Activity, Target, UserPlus, Trophy, CalendarCheck, Unlock, Lock, ShieldCheck, Cpu } from 'lucide-react';
-import { AnimatedNumber, CardSkeleton, EmptyState, TeamCrest } from '../../components/ui';
+import { ArrowRight, Sparkles, Activity, Target, UserPlus, Trophy, CalendarCheck, Unlock, Lock, ShieldCheck, Cpu, AlertTriangle, RefreshCw } from 'lucide-react';
+import { AnimatedNumber, CardSkeleton, EmptyState, Skeleton, TeamCrest } from '../../components/ui';
 import MatchCard from '../../components/match/MatchCard';
 import StadiumArt from '../../components/graphics/StadiumArt';
 import { Reveal, useTilt } from '../../components/ui/effects';
@@ -34,8 +34,10 @@ function Ticker({ names }) {
 }
 
 /** The hero's floating cards: the next real fixture and live counts. No
- *  probabilities here — those are only sent to viewers entitled to them. */
-function NextMatch({ match, total, competitions, tilt }) {
+ *  probabilities here — those are only sent to viewers entitled to them.
+ *  While loading it shows a placeholder; if the API can't be reached it says so
+ *  (with a retry) instead of leaving the space empty. */
+function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, retrying }) {
   return (
     <div ref={tilt} className="relative mx-auto h-[420px] w-full max-w-lg">
       <div className="tilt absolute inset-0">
@@ -48,6 +50,30 @@ function NextMatch({ match, total, competitions, tilt }) {
           </g>
           <circle cx="200" cy="200" r="128" fill="none" stroke="#FFFFFF" strokeOpacity=".12" />
         </svg>
+        {loading && !match && (
+          <div className="glass absolute inset-x-6 top-8 p-6 shadow-2xl" aria-busy="true" aria-label="Loading the next match">
+            <Skeleton className="h-5 w-28 rounded-full" />
+            <div className="mt-5 flex items-center justify-between"><Skeleton className="h-16 w-16 rounded-2xl" /><Skeleton className="h-4 w-6" /><Skeleton className="h-16 w-16 rounded-2xl" /></div>
+            <Skeleton className="mt-5 h-4 w-full" />
+          </div>
+        )}
+        {!loading && error && !match && (
+          <div className="glass absolute inset-x-6 top-8 p-6 shadow-2xl" role="alert">
+            <span className="badge-orange"><AlertTriangle className="h-3 w-3" /> Matches unavailable</span>
+            <p className="mt-4 font-semibold">We couldn’t load upcoming matches.</p>
+            <p className="mt-1 text-sm text-muted">{error.status === 0 || error.status >= 500 ? 'The match service can’t be reached right now.' : error.message || 'Something went wrong on our side.'} Please try again in a moment.</p>
+            <button type="button" onClick={onRetry} disabled={retrying} className="btn-ghost btn-sm mt-5">
+              {retrying ? <span className="spinner" /> : <RefreshCw className="h-3.5 w-3.5" />} Try again
+            </button>
+          </div>
+        )}
+        {!loading && !error && !match && (
+          <div className="glass absolute inset-x-6 top-8 p-6 shadow-2xl">
+            <span className="badge-muted">Next match</span>
+            <p className="mt-4 font-semibold">No upcoming matches listed yet.</p>
+            <p className="mt-1 text-sm text-muted">New fixtures are added regularly — check back soon.</p>
+          </div>
+        )}
         {match && (
           <Link to={`/user/match/${match.id}`} className="glass ring-gradient absolute inset-x-6 top-8 block p-6 shadow-2xl animate-float">
             <div className="flex items-center justify-between gap-3">
@@ -84,7 +110,7 @@ function NextMatch({ match, total, competitions, tilt }) {
   );
 }
 
-function Hero({ next, total, competitions }) {
+function Hero({ next, total, competitions, ...status }) {
   const tilt = useTilt();
   return (
     <section className="relative isolate overflow-hidden pt-32 pb-16 md:pt-40 md:pb-20">
@@ -110,7 +136,7 @@ function Hero({ next, total, competitions }) {
           </div>
         </div>
 
-        <NextMatch match={next} total={total} competitions={competitions} tilt={tilt} />
+        <NextMatch match={next} total={total} competitions={competitions} tilt={tilt} {...status} />
       </div>
     </section>
   );
@@ -141,7 +167,11 @@ function Section({ id, eyebrow, title, sub, children, action }) {
 
 export default function Home({ scrollTo }) {
   const { user } = useAuth();
-  const { data: page, loading, error } = useAsync(() => getMatchPage({ upcoming: true, limit: 100 }), [user?.id]);
+  const { data: page, loading, error, reload } = useAsync(() => getMatchPage({ upcoming: true, limit: 100 }), [user?.id]);
+  const [retrying, setRetrying] = useState(false);
+  // useAsync's reload is silent, so show progress on the button until the new result (or error) arrives.
+  useEffect(() => { setRetrying(false); }, [page, error]);
+  const retry = () => { setRetrying(true); reload(); };
   const matches = page?.items || [];
   const total = page?.pagination?.total ?? matches.length;
   const picked = matches.filter((m) => m.featured);
@@ -160,7 +190,7 @@ export default function Home({ scrollTo }) {
 
   return (
     <>
-      <Hero next={matches[0]} total={total} competitions={competitions} />
+      <Hero next={matches[0]} total={total} competitions={competitions} loading={loading} error={error} onRetry={retry} retrying={retrying} />
       <Ticker names={[...new Set(matches.map((m) => m.tournament))]} />
 
       {/* Statistics, counted from the matches listed right now */}
