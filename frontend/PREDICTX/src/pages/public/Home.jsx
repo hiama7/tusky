@@ -2,7 +2,7 @@
 // pricing, about.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, Activity, Target, UserPlus, Trophy, CalendarCheck, Unlock, Lock, ShieldCheck, Cpu, AlertTriangle, RefreshCw } from 'lucide-react';
+import { ArrowRight, Sparkles, Activity, Target, UserPlus, Trophy, CalendarCheck, Unlock, Lock, ShieldCheck, Cpu, AlertTriangle, RefreshCw, Clock } from 'lucide-react';
 import { AnimatedNumber, CardSkeleton, EmptyState, Skeleton, TeamCrest } from '../../components/ui';
 import MatchCard from '../../components/match/MatchCard';
 import StadiumArt from '../../components/graphics/StadiumArt';
@@ -33,32 +33,96 @@ function Ticker({ names }) {
   );
 }
 
-/** The hero's floating cards: the next real fixture and live counts. No
- *  probabilities here — those are only sent to viewers entitled to them.
- *  While loading it shows a placeholder; if the API can't be reached it says so
- *  (with a retry) instead of leaving the space empty. */
-function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, retrying }) {
+/** Re-renders every `ms` so time-based labels stay current. */
+function useNow(ms = 30_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+  return now;
+}
+
+const COUNTDOWN_WINDOW_MS = 7 * 86_400_000; // the ring fills over the last 7 days before kick-off
+
+/** "2d 14h", "5h 20m", "12m" — or null once the match has started. */
+function timeUntil(ms) {
+  if (ms <= 0) return null;
+  const m = Math.floor(ms / 60_000);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}h ${m % 60}m`;
+  return `${Math.max(1, m)}m`;
+}
+
+/**
+ * Semicircle gauge under the match card. It fills as kick-off approaches
+ * (empty a week out, full at kick-off) and a dot marks the current point.
+ * Drawn left → bottom → right, so the part hidden behind the card is unused.
+ */
+function CountdownRing({ progress }) {
+  const t = Math.min(1, Math.max(0, progress));
+  const angle = Math.PI * (1 - t);
+  const dot = { x: 200 + 170 * Math.cos(angle), y: 200 + 170 * Math.sin(angle) };
+  const arc = 'M 30 200 A 170 170 0 0 0 370 200';
   return (
-    <div ref={tilt} className="relative mx-auto h-[420px] w-full max-w-lg">
-      <div className="tilt absolute inset-0">
-        {/* orbit rings */}
-        <svg viewBox="0 0 400 400" aria-hidden="true" className="absolute left-1/2 top-1/2 h-[125%] w-[125%] -translate-x-1/2 -translate-y-1/2">
-          <g className="origin-center animate-spin-slow">
-            <circle cx="200" cy="200" r="168" fill="none" stroke="#39FF14" strokeOpacity=".25" strokeDasharray="2 9" />
-            <circle cx="368" cy="200" r="5" fill="#39FF14" />
-            <circle cx="81" cy="81" r="3.5" fill="#FFFFFF" />
-          </g>
-          <circle cx="200" cy="200" r="128" fill="none" stroke="#FFFFFF" strokeOpacity=".12" />
-        </svg>
+    <svg viewBox="0 0 400 400" aria-hidden="true" className="absolute left-1/2 top-6 hidden aspect-square w-[440px] max-w-full -translate-x-1/2 sm:block">
+      <defs>
+        <linearGradient id="ring-fill" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#39FF14" stopOpacity=".35" />
+          <stop offset="1" stopColor="#39FF14" />
+        </linearGradient>
+      </defs>
+      <path d={arc} fill="none" stroke="#FFFFFF" strokeOpacity=".08" strokeWidth="6" strokeLinecap="round" />
+      <path d={arc} fill="none" stroke="url(#ring-fill)" strokeWidth="6" strokeLinecap="round" pathLength="100"
+        strokeDasharray={`${Math.max(t * 100, 0.5)} 100`} className="transition-[stroke-dasharray] duration-1000" />
+      <circle cx={dot.x} cy={dot.y} r="9" fill="#39FF14" opacity=".18" className="animate-pulse" />
+      <circle cx={dot.x} cy={dot.y} r="5" fill="#39FF14" />
+    </svg>
+  );
+}
+
+/** Small linked stat tile. Solid background so the ring line doesn't show through. */
+function StatTile({ to, icon: Icon, iconClass, label, value, hint, className = '' }) {
+  return (
+    <Link to={to} className={`group block rounded-2xl border border-white/10 bg-ink-2/95 p-4 shadow-2xl backdrop-blur transition-all duration-200 hover:-translate-y-1 hover:border-brand/40 sm:absolute sm:w-40 ${className}`}>
+      <p className="flex items-center justify-between gap-2 text-xs text-muted">
+        <span className="flex items-center gap-2"><Icon className={`h-4 w-4 ${iconClass}`} /> {label}</span>
+        <ArrowRight className="h-3.5 w-3.5 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+      </p>
+      <p className="mt-1 font-display text-2xl font-bold">{value}</p>
+      <p className="text-[10px] text-muted">{hint}</p>
+    </Link>
+  );
+}
+
+/** The hero's floating cards: the next real fixture, a kick-off countdown and live
+ *  counts. No probabilities here — those are only sent to viewers entitled to them.
+ *  While loading it shows a placeholder; if the API can't be reached it says so
+ *  (with a retry) instead of leaving the space empty. On phones everything stacks. */
+function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, retrying }) {
+  const { user } = useAuth();
+  const now = useNow();
+  const cardPos = 'relative sm:absolute sm:inset-x-6 sm:top-8';
+  const msLeft = match ? new Date(match.date).getTime() - now : 0;
+  const started = match && (match.status === 'LIVE' || msLeft <= 0);
+  const left = match && !started ? timeUntil(msLeft) : null;
+
+  return (
+    <div ref={tilt} className="relative mx-auto w-full max-w-lg sm:h-[470px]">
+      <div className="tilt relative sm:absolute sm:inset-0">
+        {match && <CountdownRing progress={started ? 1 : 1 - msLeft / COUNTDOWN_WINDOW_MS} />}
+
         {loading && !match && (
-          <div className="glass absolute inset-x-6 top-8 p-6 shadow-2xl" aria-busy="true" aria-label="Loading the next match">
+          <div className={`glass p-6 shadow-2xl ${cardPos}`} aria-busy="true" aria-label="Loading the next match">
             <Skeleton className="h-5 w-28 rounded-full" />
             <div className="mt-5 flex items-center justify-between"><Skeleton className="h-16 w-16 rounded-2xl" /><Skeleton className="h-4 w-6" /><Skeleton className="h-16 w-16 rounded-2xl" /></div>
             <Skeleton className="mt-5 h-4 w-full" />
           </div>
         )}
         {!loading && error && !match && (
-          <div className="glass absolute inset-x-6 top-8 p-6 shadow-2xl" role="alert">
+          <div className={`glass p-6 shadow-2xl ${cardPos}`} role="alert">
             <span className="badge-orange"><AlertTriangle className="h-3 w-3" /> Matches unavailable</span>
             <p className="mt-4 font-semibold">We couldn’t load upcoming matches.</p>
             <p className="mt-1 text-sm text-muted">{error.status === 0 || error.status >= 500 ? 'The match service can’t be reached right now.' : error.message || 'Something went wrong on our side.'} Please try again in a moment.</p>
@@ -68,14 +132,14 @@ function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, 
           </div>
         )}
         {!loading && !error && !match && (
-          <div className="glass absolute inset-x-6 top-8 p-6 shadow-2xl">
+          <div className={`glass p-6 shadow-2xl ${cardPos}`}>
             <span className="badge-muted">Next match</span>
             <p className="mt-4 font-semibold">No upcoming matches listed yet.</p>
             <p className="mt-1 text-sm text-muted">New fixtures are added regularly — check back soon.</p>
           </div>
         )}
         {match && (
-          <Link to={`/user/match/${match.id}`} className="glass ring-gradient absolute inset-x-6 top-8 block p-6 shadow-2xl animate-float">
+          <Link to={`/user/match/${match.id}`} className={`glass ring-gradient block p-6 shadow-2xl animate-float ${cardPos}`}>
             <div className="flex items-center justify-between gap-3">
               <span className="badge-green">Next match</span>
               <span className="truncate text-xs text-muted">{match.tournament}</span>
@@ -91,19 +155,22 @@ function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, 
             </p>
           </Link>
         )}
+
+        {match && (
+          <p className="relative mt-3 flex justify-center sm:absolute sm:inset-x-0 sm:bottom-0 sm:mt-0" aria-live="polite">
+            <span className="flex items-center gap-2 rounded-full border border-brand/30 bg-ink-2/95 px-4 py-1.5 text-xs font-semibold text-white shadow-lg">
+              {started
+                ? <><span className="h-2 w-2 animate-pulse rounded-full bg-red" /> Live now</>
+                : <><Clock className="h-3.5 w-3.5 text-brand" /> Kick-off in {left}</>}
+            </span>
+          </p>
+        )}
+
         {total > 0 && (
-          <>
-            <div className="glass absolute -left-2 bottom-8 w-44 p-4 shadow-2xl animate-float sm:-left-8" style={{ animationDelay: '-2s' }}>
-              <p className="flex items-center gap-2 text-xs text-muted"><CalendarCheck className="h-4 w-4 text-green" /> Upcoming</p>
-              <p className="mt-1 font-display text-2xl font-bold">{total}</p>
-              <p className="text-[10px] text-muted">matches listed now</p>
-            </div>
-            <div className="glass absolute -right-2 bottom-0 w-44 p-4 shadow-2xl animate-float sm:-right-6" style={{ animationDelay: '-4s' }}>
-              <p className="flex items-center gap-2 text-xs text-muted"><Trophy className="h-4 w-4 text-accent" /> Competitions</p>
-              <p className="mt-1 font-display text-2xl font-bold">{competitions}</p>
-              <p className="text-[10px] text-muted">with upcoming matches</p>
-            </div>
-          </>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:contents">
+            <StatTile to={user ? '/user/matches' : '/sports'} icon={CalendarCheck} iconClass="text-green" label="Upcoming" value={total} hint="matches listed now" className="sm:bottom-14 sm:left-0" />
+            <StatTile to="/sports" icon={Trophy} iconClass="text-accent" label="Competitions" value={competitions} hint="with upcoming matches" className="sm:bottom-14 sm:right-0" />
+          </div>
         )}
       </div>
     </div>
