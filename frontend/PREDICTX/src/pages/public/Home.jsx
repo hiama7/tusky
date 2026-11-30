@@ -1,8 +1,8 @@
 // Homepage: hero, stats, sport categories, featured matches, how it works,
 // pricing, about.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, Activity, Target, UserPlus, Trophy, CalendarCheck, Unlock, Lock, ShieldCheck, Cpu, AlertTriangle, RefreshCw, Clock } from 'lucide-react';
+import { ArrowRight, Sparkles, Activity, Target, UserPlus, Trophy, CalendarCheck, Unlock, Lock, ShieldCheck, Cpu, AlertTriangle, RefreshCw, Clock, Goal, HockeyStick, Volleyball, Gamepad2, Feather, CircleDot } from 'lucide-react';
 import { AnimatedNumber, CardSkeleton, EmptyState, Skeleton, TeamCrest } from '../../components/ui';
 import MatchCard from '../../components/match/MatchCard';
 import StadiumArt from '../../components/graphics/StadiumArt';
@@ -83,6 +83,78 @@ function CountdownRing({ progress }) {
   );
 }
 
+/** Icon per sport for the hero orbit (lucide has no exact icon for every sport). */
+const SPORT_ICONS = { football: Goal, hockey: HockeyStick, volleyball: Volleyball, esports: Gamepad2, badminton: Feather, cricket: Target, tennis: CircleDot, basketball: CircleDot };
+const COMPETITION_CODES = { Bundesliga: 'BL', 'Premier League': 'PL', 'La Liga': 'LL', 'Ligue 1': 'L1', 'Serie A': 'SA' };
+
+/** Short badge text for a competition: known codes, else word initials. */
+function competitionCode(name) {
+  if (COMPETITION_CODES[name]) return COMPETITION_CODES[name];
+  const words = name.split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words.map((w) => w[0]).join('') : name.slice(0, 2)).slice(0, 3).toUpperCase();
+}
+
+/**
+ * Builds the orbit from the matches listed right now: one icon per sport with
+ * fixtures, then one badge per competition with fixtures (at most 8 in total).
+ */
+function orbitItems(matches) {
+  const sports = new Map();
+  const comps = new Map();
+  for (const m of matches) {
+    if (!sports.has(m.sport)) sports.set(m.sport, { key: `s-${m.sport}`, kind: 'sport', sport: m.sport, label: m.sportName, color: m.sportColor });
+    if (!comps.has(m.tournament)) comps.set(m.tournament, { key: `c-${m.tournament}`, kind: 'competition', label: m.tournament, code: competitionCode(m.tournament), color: m.sportColor });
+  }
+  return [...sports.values(), ...comps.values()].slice(0, 8);
+}
+
+const ORBIT_SECONDS = 60; // one full lap
+
+/** Position on the oval (percent of the orbit box) for a given angle. */
+const ovalPoint = (a) => ({ left: `${50 + 50 * Math.cos(a)}%`, top: `${50 + 50 * Math.sin(a)}%` });
+
+/**
+ * Sport icons and competition badges travelling slowly around an oval that hugs
+ * the outside of the match card, so they stay visible (a circle would hide most
+ * of them behind the card). Moved with requestAnimationFrame; with reduced
+ * motion they stay still. Desktop only.
+ */
+function SportOrbit({ items }) {
+  const refs = useRef([]);
+  useEffect(() => {
+    const place = (offset) => items.forEach((_, i) => {
+      const el = refs.current[i];
+      if (el) Object.assign(el.style, ovalPoint((i / items.length) * 2 * Math.PI - Math.PI / 2 + offset));
+    });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { place(0); return undefined; }
+    let raf;
+    const start = performance.now();
+    const tick = (now) => {
+      place(((now - start) / 1000 / ORBIT_SECONDS) * 2 * Math.PI);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [items]);
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-2 hidden h-[280px] sm:block">
+      {items.map((item, i) => {
+        const Icon = SPORT_ICONS[item.sport] || Trophy;
+        return (
+          <div key={item.key} ref={(el) => { refs.current[i] = el; }} title={item.label}
+            className="absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-ink-2/95 shadow-lg"
+            style={{ ...ovalPoint((i / items.length) * 2 * Math.PI - Math.PI / 2), borderColor: `${item.color}66`, boxShadow: `0 0 14px -4px ${item.color}` }}>
+            {item.kind === 'sport'
+              ? <Icon className="h-4 w-4" style={{ color: item.color }} />
+              : <span className="font-display text-[10px] font-bold tracking-wide text-white/85">{item.code}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Small linked stat tile. Solid background so the ring line doesn't show through. */
 function StatTile({ to, icon: Icon, iconClass, label, value, hint, className = '' }) {
   return (
@@ -101,7 +173,7 @@ function StatTile({ to, icon: Icon, iconClass, label, value, hint, className = '
  *  counts. No probabilities here — those are only sent to viewers entitled to them.
  *  While loading it shows a placeholder; if the API can't be reached it says so
  *  (with a retry) instead of leaving the space empty. On phones everything stacks. */
-function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, retrying }) {
+function NextMatch({ match, total, competitions, orbit = [], tilt, loading, error, onRetry, retrying }) {
   const { user } = useAuth();
   const now = useNow();
   const cardPos = 'relative sm:absolute sm:inset-x-6 sm:top-8';
@@ -113,6 +185,7 @@ function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, 
     <div ref={tilt} className="relative mx-auto w-full max-w-lg sm:h-[470px]">
       <div className="tilt relative sm:absolute sm:inset-0">
         {match && <CountdownRing progress={started ? 1 : 1 - msLeft / COUNTDOWN_WINDOW_MS} />}
+        {match && orbit.length > 0 && <SportOrbit items={orbit} />}
 
         {loading && !match && (
           <div className={`glass p-6 shadow-2xl ${cardPos}`} aria-busy="true" aria-label="Loading the next match">
@@ -177,7 +250,7 @@ function NextMatch({ match, total, competitions, tilt, loading, error, onRetry, 
   );
 }
 
-function Hero({ next, total, competitions, ...status }) {
+function Hero({ next, total, competitions, orbit, ...status }) {
   const tilt = useTilt();
   return (
     <section className="relative isolate overflow-hidden pt-32 pb-16 md:pt-40 md:pb-20">
@@ -203,7 +276,7 @@ function Hero({ next, total, competitions, ...status }) {
           </div>
         </div>
 
-        <NextMatch match={next} total={total} competitions={competitions} tilt={tilt} {...status} />
+        <NextMatch match={next} total={total} competitions={competitions} orbit={orbit} tilt={tilt} {...status} />
       </div>
     </section>
   );
@@ -257,7 +330,7 @@ export default function Home({ scrollTo }) {
 
   return (
     <>
-      <Hero next={matches[0]} total={total} competitions={competitions} loading={loading} error={error} onRetry={retry} retrying={retrying} />
+      <Hero next={matches[0]} total={total} competitions={competitions} orbit={orbitItems(matches)} loading={loading} error={error} onRetry={retry} retrying={retrying} />
       <Ticker names={[...new Set(matches.map((m) => m.tournament))]} />
 
       {/* Statistics, counted from the matches listed right now */}
