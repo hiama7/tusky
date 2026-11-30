@@ -3,9 +3,12 @@
 Explains the ML service's predictions using LangChain. **It never calculates or changes a
 probability.** It is internal: only the website's backend should be able to reach it.
 
+To install, configure and run it step by step, with troubleshooting, see
+[`docs/AI_ANALYSIS.md`](../docs/AI_ANALYSIS.md). This page is the reference.
+
 ## Status
 
-Phase 9 of 10: it gathers facts from the ML database, searches news the website sends it,
+The ten planned phases are done: it gathers facts from the ML database, searches news the website sends it,
 writes match, team, player and news analyses, stores them, and the website shows an approved
 match analysis to people entitled to that prediction. It has only been tested with stand-in
 models, never a real one. It is not yet part of the deployment files in `deploy/`.

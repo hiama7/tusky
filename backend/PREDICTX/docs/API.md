@@ -92,6 +92,21 @@ Unlocked (purchase → free trial → subscription covering the sport, checked i
     "pitch": "…", "weather": null, "source": "MANUAL", "version": 1, "publishedAt": "…" } }
 ```
 
+## AI match analysis
+
+| Method & path | Auth | Body | Notes |
+|---|---|---|---|
+| `GET /matches/:id/analysis` | Optional | — | See below. |
+| `GET /admin/matches/:id/analysis` | Admin | — | `{ available, latest, approved }`, or `{ available: false, reason }` |
+| `POST /admin/matches/:id/analysis` | Admin | `{ force? }` | Writes one, or returns the stored one if nothing changed. May cost money. |
+| `POST /admin/matches/:id/analysis/approve` | Admin | `{ analysisId }` | 409 unless it is the newest, about the published probabilities, and passed the checks |
+| `POST /admin/matches/:id/analysis/withdraw` | Admin | — | Hides the approved text |
+| `GET /admin/ai` | Admin | — | `{ configured, health, usage }`, or `{ configured, problem }` |
+
+A viewer without access gets only `{ "locked": true, "available": false }`, whether or not a text
+exists. A viewer with access gets `{ "locked": false, "available": false }` when there is nothing
+approved and current, and otherwise `{ "locked": false, "available": true, "analysis": { … } }`.
+
 ## Free trial — `/api/trial`
 
 | Method & path | Auth | Body | Notes |

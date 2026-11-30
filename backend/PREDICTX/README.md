@@ -16,7 +16,7 @@ The React frontend lives in `frontend/PREDICTX` and talks to this API through `/
 ```
 backend/PREDICTX/
   prisma/
-    schema.prisma        database schema (24 tables)
+    schema.prisma        database schema (25 tables)
     migrations/          SQL migrations (commit these)
     seed.js, seed-data.js  sports, plans, first admin, optional SAMPLE content
   src/
@@ -31,7 +31,7 @@ backend/PREDICTX/
     app.js               Express app (exported for tests)
   server.js              entry point
   scripts/create-admin.js  protected CLI to create/promote an admin
-  tests/                 Vitest + Supertest suite (47 tests)
+  tests/                 Vitest + Supertest suite
   docs/API.md            endpoint reference
 ```
 
@@ -186,7 +186,7 @@ How a payment is trusted:
 npm test
 ```
 
-47 tests run against `TEST_DATABASE_URL` (schema is migrated automatically; existing data
+The tests run against `TEST_DATABASE_URL` (schema is migrated automatically; existing data
 is left alone). Covered:
 
 - **Auth**: validation, role injection, duplicate email, refresh rotation and reuse
@@ -273,7 +273,8 @@ npm run ml:sync -- --publish --days 3  # or publish the next three days
 
 ## AI match analysis
 
-Written by the internal `ai-service` (see `ai-service/README.md`), which must be running. Set
+Written by the internal `ai-service`, which must be running (step by step:
+`docs/AI_ANALYSIS.md`). Set
 `AI_SERVICE_TOKEN` (project-root `.env` or this folder's) and, if it is not on this machine,
 `AI_SERVICE_URL`. Without a token the feature is off and the rest of the site is unaffected.
 

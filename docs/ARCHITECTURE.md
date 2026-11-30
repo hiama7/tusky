@@ -2,6 +2,9 @@
 
 Design for the full sports-prediction platform: cricket, football and basketball, with tennis planned later. It extends what already runs (see [AGENT_CONTEXT.md](../AGENT_CONTEXT.md)) rather than replacing it. Each module below is built and validated in turn. The ML is validated before the dashboard is built.
 
+This is the original design. The AI match analysis added later is described in
+[AI_ANALYSIS.md](AI_ANALYSIS.md).
+
 Status markers: **[done]** exists and is tested · **[next]** next to build · **[planned]** designed, not started.
 
 ---
