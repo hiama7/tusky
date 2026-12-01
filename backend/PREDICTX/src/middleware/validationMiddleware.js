@@ -12,7 +12,10 @@ export function validate({ body, query, params } = {}) {
       if (result.success) valid[key] = result.data;
       else {
         for (const issue of result.error.issues) {
-          errors.push({ field: [key === 'body' ? null : key, ...issue.path].filter((p) => p !== null).join('.') || key, message: issue.message });
+          errors.push({
+            field: [key === 'body' ? null : key, ...issue.path].filter((p) => p !== null).join('.') || key,
+            message: issue.message,
+          });
         }
       }
     }

@@ -50,7 +50,11 @@ export async function cancel(user) {
     data: { subscriptionStatus: 'CANCELLED', cancelledAt: now },
   });
   if (!count) throw ApiError.notFound('You have no active subscription to cancel.');
-  await notify(user.id, { title: 'Subscription cancelled', message: 'Individual purchases and your free-trial unlock remain available.', type: 'WARNING' });
+  await notify(user.id, {
+    title: 'Subscription cancelled',
+    message: 'Individual purchases and your free-trial unlock remain available.',
+    type: 'WARNING',
+  });
   await activity(user.id, 'subscription', 'Cancelled subscription');
   return { cancelled: count };
 }

@@ -55,7 +55,10 @@ export const stepAt = (ms = Date.now()) => Math.floor(ms / 1000 / STEP_SECONDS);
 export function matchingStep(secret, code, ms = Date.now()) {
   if (!/^\d{6}$/.test(code)) return null;
   const now = stepAt(ms);
-  return [now, now - 1, now + 1].find((s) => crypto.timingSafeEqual(Buffer.from(codeAt(secret, s)), Buffer.from(code))) ?? null;
+  return (
+    [now, now - 1, now + 1].find((s) => crypto.timingSafeEqual(Buffer.from(codeAt(secret, s)), Buffer.from(code))) ??
+    null
+  );
 }
 
 export function otpauthUrl(secret, account, issuer = 'TUSKY Admin') {
@@ -64,7 +67,8 @@ export function otpauthUrl(secret, account, issuer = 'TUSKY Admin') {
 }
 
 // AES-256-GCM, so a copy of the database alone does not give away the secrets.
-const sealingKey = () => Buffer.from(crypto.hkdfSync('sha256', env.ADMIN_2FA_KEY || env.JWT_ADMIN_ACCESS_SECRET, 'tusky', 'admin-totp', 32));
+const sealingKey = () =>
+  Buffer.from(crypto.hkdfSync('sha256', env.ADMIN_2FA_KEY || env.JWT_ADMIN_ACCESS_SECRET, 'tusky', 'admin-totp', 32));
 
 export function seal(text) {
   const iv = crypto.randomBytes(12);
@@ -74,7 +78,9 @@ export function seal(text) {
 }
 
 export function unseal(sealed) {
-  const [iv, tag, data] = String(sealed).split('.').map((s) => Buffer.from(s, 'base64url'));
+  const [iv, tag, data] = String(sealed)
+    .split('.')
+    .map((s) => Buffer.from(s, 'base64url'));
   const decipher = crypto.createDecipheriv('aes-256-gcm', sealingKey(), iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');

@@ -12,7 +12,12 @@ export async function status(req, res) {
 }
 
 export async function purchase(req, res) {
-  ok(res, { order: await payments.createOrder(req.user, { type: 'SUBSCRIPTION', planId: req.valid.body.planId }) }, 'Payment order created', 201);
+  ok(
+    res,
+    { order: await payments.createOrder(req.user, { type: 'SUBSCRIPTION', planId: req.valid.body.planId }) },
+    'Payment order created',
+    201,
+  );
 }
 
 export async function cancel(req, res) {

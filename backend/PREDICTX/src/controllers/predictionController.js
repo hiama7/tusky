@@ -21,10 +21,19 @@ export async function listPredictions(req, res) {
   const { skip, take, meta } = paginate(req.query, { defaultLimit: 50 });
   const where = { publicationStatus: 'PUBLISHED', match: { published: true, archivedAt: null } };
   const [rows, total] = await Promise.all([
-    prisma.prediction.findMany({ where, include: { match: { include: S.MATCH_INCLUDE } }, orderBy: { match: { startsAt: 'asc' } }, skip, take }),
+    prisma.prediction.findMany({
+      where,
+      include: { match: { include: S.MATCH_INCLUDE } },
+      orderBy: { match: { startsAt: 'asc' } },
+      skip,
+      take,
+    }),
     prisma.prediction.count({ where }),
   ]);
-  const access = await accessMap(req.user?.id, rows.map((r) => r.match));
+  const access = await accessMap(
+    req.user?.id,
+    rows.map((r) => r.match),
+  );
   const items = rows.map((p) => {
     const reason = access.get(p.matchId);
     const full = reason ? S.prediction(p) : null;
@@ -33,7 +42,13 @@ export async function listPredictions(req, res) {
       match: S.match(p.match, reason),
       unlocked: Boolean(reason),
       unlockReason: reason,
-      preview: full && { probA: full.probA, probB: full.probB, probDraw: full.probDraw, predictedOutcome: full.predictedOutcome, confidence: full.confidence },
+      preview: full && {
+        probA: full.probA,
+        probB: full.probB,
+        probDraw: full.probDraw,
+        predictedOutcome: full.predictedOutcome,
+        confidence: full.confidence,
+      },
     };
   });
   ok(res, { items, pagination: meta(total) });

@@ -18,7 +18,12 @@ export async function adminView(req, res) {
 export async function generate(req, res) {
   const { id } = req.valid.params;
   const result = await analysis.generate(id, req.valid.body);
-  await adminLog(req, 'AI_ANALYSIS_GENERATED', `AI analysis for match #${id}: ${result.result.status}${result.cached ? ' (unchanged, reused)' : ''}`, { entityType: 'match', entityId: id });
+  await adminLog(
+    req,
+    'AI_ANALYSIS_GENERATED',
+    `AI analysis for match #${id}: ${result.result.status}${result.cached ? ' (unchanged, reused)' : ''}`,
+    { entityType: 'match', entityId: id },
+  );
   ok(res, result);
 }
 
@@ -27,7 +32,10 @@ export async function approve(req, res) {
   const { id } = req.valid.params;
   const { analysisId } = req.valid.body;
   const result = await analysis.approve(id, analysisId, `admin #${req.admin.id}`);
-  await adminLog(req, 'AI_ANALYSIS_APPROVED', `Approved AI analysis #${analysisId} for match #${id}`, { entityType: 'match', entityId: id });
+  await adminLog(req, 'AI_ANALYSIS_APPROVED', `Approved AI analysis #${analysisId} for match #${id}`, {
+    entityType: 'match',
+    entityId: id,
+  });
   ok(res, result, 'Analysis is now shown to buyers');
 }
 
@@ -35,7 +43,10 @@ export async function approve(req, res) {
 export async function withdraw(req, res) {
   const { id } = req.valid.params;
   const result = await analysis.withdraw(id);
-  await adminLog(req, 'AI_ANALYSIS_WITHDRAWN', `Withdrew the AI analysis for match #${id}`, { entityType: 'match', entityId: id });
+  await adminLog(req, 'AI_ANALYSIS_WITHDRAWN', `Withdrew the AI analysis for match #${id}`, {
+    entityType: 'match',
+    entityId: id,
+  });
   ok(res, result, 'Analysis is no longer shown');
 }
 

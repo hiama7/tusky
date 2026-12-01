@@ -31,7 +31,10 @@ const sameNumbers = (written, now) =>
   Boolean(written) && ['team_a', 'draw', 'team_b'].every((k) => (written[k] ?? null) === (now[k] ?? null));
 
 async function loadMatch(matchId) {
-  const match = await prisma.match.findUnique({ where: { id: matchId }, include: { prediction: true, sport: true, teamA: true, teamB: true } });
+  const match = await prisma.match.findUnique({
+    where: { id: matchId },
+    include: { prediction: true, sport: true, teamA: true, teamB: true },
+  });
   if (!match) throw ApiError.notFound('Match not found');
   return match;
 }
@@ -40,7 +43,9 @@ async function loadMatch(matchId) {
 async function recentNews(sportName, now = new Date()) {
   const rows = await prisma.news.findMany({
     where: {
-      publicationStatus: 'PUBLISHED', isDemo: false, category: sportName,
+      publicationStatus: 'PUBLISHED',
+      isDemo: false,
+      category: sportName,
       publishedAt: { lte: now, gte: new Date(now.getTime() - NEWS_DAYS * 86_400_000) },
     },
     orderBy: { publishedAt: 'desc' },
@@ -81,13 +86,20 @@ export async function adminView(matchId) {
   const match = await loadMatch(matchId);
   const id = mlMatchId(match);
   if (!id || !aiConfigured()) {
-    return { available: false, reason: id ? 'AI analysis is not set up on the server' : 'This match did not come from the ML service' };
+    return {
+      available: false,
+      reason: id ? 'AI analysis is not set up on the server' : 'This match did not come from the ML service',
+    };
   }
   const { latest, approved } = await aiRequest(`/ai/analyses/match/${id}`);
   const now = match.prediction ? publishedNumbers(match.prediction) : null;
   const current = (stored) =>
     stored
-      ? { ...stored, current: Boolean(now) && sameNumbers(stored.result.published, now), preview: stored.result.status === 'ok' ? forReader(stored) : null }
+      ? {
+          ...stored,
+          current: Boolean(now) && sameNumbers(stored.result.published, now),
+          preview: stored.result.status === 'ok' ? forReader(stored) : null,
+        }
       : null;
   return { available: true, latest: current(latest), approved: current(approved) };
 }
@@ -97,7 +109,8 @@ export async function approve(matchId, analysisId, adminName) {
   if (!view.available) throw ApiError.badRequest(view.reason);
   // only the newest text of this match, written about the numbers on the site now
   if (view.latest?.id !== analysisId) throw ApiError.conflict('A newer analysis exists: reload and review that one');
-  if (!view.latest.current) throw ApiError.conflict('The probabilities have changed since this was written: write it again');
+  if (!view.latest.current)
+    throw ApiError.conflict('The probabilities have changed since this was written: write it again');
   return aiRequest(`/ai/analyses/${analysisId}/approve`, { method: 'POST', body: { approved_by: adminName } });
 }
 
@@ -123,7 +136,12 @@ function forReader(stored) {
     summary: a.summary,
     probabilities: r.probability_statement,
     modelFactors: r.model_factors || [],
-    sources: (r.news_used || []).map((n) => ({ title: n.title, publisher: n.publisher, url: n.url, publishedAt: n.published_at })),
+    sources: (r.news_used || []).map((n) => ({
+      title: n.title,
+      publisher: n.publisher,
+      url: n.url,
+      publishedAt: n.published_at,
+    })),
     notKnown: Object.keys(r.unavailable || {}).map((k) => k.replaceAll('_', ' ')),
     dataAsOf: r.data_as_of,
     writtenAt: r.generated_at,
@@ -147,13 +165,19 @@ export async function analysisForViewer(matchId, userId) {
   } catch {
     return nothing; // the page works without it
   }
-  if (!approved || approved.result.status !== 'ok' || !sameNumbers(approved.result.published, publishedNumbers(match.prediction))) return nothing;
+  if (
+    !approved ||
+    approved.result.status !== 'ok' ||
+    !sameNumbers(approved.result.published, publishedNumbers(match.prediction))
+  )
+    return nothing;
   return { locked: false, available: true, analysis: forReader(approved) };
 }
 
 /** Whether the service is up and what it has used, for the admin. */
 export async function serviceStatus() {
-  if (!aiConfigured()) return { configured: false, problem: 'AI_SERVICE_TOKEN is missing or shorter than 32 characters' };
+  if (!aiConfigured())
+    return { configured: false, problem: 'AI_SERVICE_TOKEN is missing or shorter than 32 characters' };
   try {
     const [health, usage] = await Promise.all([aiRequest('/ai/health'), aiRequest('/ai/usage')]);
     return { configured: true, health, usage };

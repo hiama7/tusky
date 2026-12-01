@@ -8,7 +8,14 @@ import { api, auth, loginAs, makeUser } from './helpers.js';
 
 const NOW = Date.parse('2026-11-27T12:00:00Z');
 const at = (days) => new Date(NOW + days * 86_400_000).toISOString();
-const good = { furthest: at(12), drafts: 0, unsettled: 0, heldRefunds: 0, jobs: { finishedAt: at(-0.2), steps: [{ name: 'sync', ok: true }] }, backup: { finishedAt: at(-0.3), problems: [] } };
+const good = {
+  furthest: at(12),
+  drafts: 0,
+  unsettled: 0,
+  heldRefunds: 0,
+  jobs: { finishedAt: at(-0.2), steps: [{ name: 'sync', ok: true }] },
+  backup: { finishedAt: at(-0.3), problems: [] },
+};
 const level = (facts, name) => assess({ ...good, ...facts }, NOW).checks.find((c) => c.name === name)?.level;
 
 afterEach(() => {
@@ -24,7 +31,9 @@ describe('health judgement', () => {
 
   it('warns before the site runs out of matches, and fails when it has', () => {
     expect(level({ furthest: at(3), drafts: 20 }, 'fixtures')).toBe('warn');
-    expect(assess({ ...good, furthest: at(3), drafts: 20 }, NOW).checks[0].message).toContain('20 imported matches are waiting');
+    expect(assess({ ...good, furthest: at(3), drafts: 20 }, NOW).checks[0].message).toContain(
+      '20 imported matches are waiting',
+    );
     expect(level({ furthest: undefined }, 'fixtures')).toBe('fail');
   });
 
@@ -43,7 +52,9 @@ describe('health judgement', () => {
     const admin = await loginAs(await makeUser({ role: 'ADMIN' }), 'admin');
     const res = await api().get('/api/admin/system-health').set(auth(admin.token));
     expect(res.status).toBe(200);
-    expect(res.body.data.checks.map((c) => c.name)).toEqual(expect.arrayContaining(['fixtures', 'results', 'jobs', 'backup']));
+    expect(res.body.data.checks.map((c) => c.name)).toEqual(
+      expect.arrayContaining(['fixtures', 'results', 'jobs', 'backup']),
+    );
   });
 });
 

@@ -38,7 +38,13 @@ export const gnewsProvider = {
     let failures = 0;
     for (const [i, topic] of TOPICS.entries()) {
       if (i && !env.isTest) await new Promise((r) => setTimeout(r, GAP_MS));
-      const query = new URLSearchParams({ q: topic.q, lang: 'en', max: '8', from: since.toISOString().replace(/\.\d{3}/, ''), apikey: env.GNEWS_API_KEY });
+      const query = new URLSearchParams({
+        q: topic.q,
+        lang: 'en',
+        max: '8',
+        from: since.toISOString().replace(/\.\d{3}/, ''),
+        apikey: env.GNEWS_API_KEY,
+      });
       try {
         const res = await fetch(`https://gnews.io/api/v4/search?${query}`, { signal: AbortSignal.timeout(8000) });
         if (!res.ok) throw new Error(`GNews answered ${res.status}`);
@@ -49,7 +55,8 @@ export const gnewsProvider = {
         console.warn(`[news] ${topic.category}: ${e.message}`); // never log the URL: it holds the key
       }
     }
-    if (failures === TOPICS.length) throw new Error('GNews could not be reached. Check GNEWS_API_KEY and your request limit.');
+    if (failures === TOPICS.length)
+      throw new Error('GNews could not be reached. Check GNEWS_API_KEY and your request limit.');
     return articles;
   },
 };

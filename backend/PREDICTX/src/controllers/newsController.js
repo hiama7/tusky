@@ -15,7 +15,13 @@ export async function list(req, res) {
   if (q.trending !== undefined) where.trending = q.trending;
   if (q.q) where.OR = [{ title: { contains: q.q } }, { description: { contains: q.q } }];
   const [rows, total] = await Promise.all([
-    prisma.news.findMany({ where, include: { author: { select: { fullName: true } } }, orderBy: { publishedAt: 'desc' }, skip, take }),
+    prisma.news.findMany({
+      where,
+      include: { author: { select: { fullName: true } } },
+      orderBy: { publishedAt: 'desc' },
+      skip,
+      take,
+    }),
     prisma.news.count({ where }),
   ]);
   ok(res, { items: rows.map((n) => S.news(n)), pagination: meta(total) });

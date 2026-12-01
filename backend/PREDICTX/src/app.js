@@ -32,7 +32,9 @@ export function createApp() {
 
   app.use(
     helmet({
-      contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], imgSrc: ["'self'", 'data:'], frameAncestors: ["'none'"] } },
+      contentSecurityPolicy: {
+        directives: { defaultSrc: ["'none'"], imgSrc: ["'self'", 'data:'], frameAncestors: ["'none'"] },
+      },
       crossOriginResourcePolicy: { policy: 'same-site' },
     }),
   );
@@ -59,11 +61,18 @@ export function createApp() {
   app.use('/api', apiLimiter);
 
   // Uploaded images (validated on upload). Served with nosniff via helmet.
-  app.use('/uploads', express.static(UPLOAD_ROOT, { fallthrough: false, index: false, dotfiles: 'deny', maxAge: '7d' }));
+  app.use(
+    '/uploads',
+    express.static(UPLOAD_ROOT, { fallthrough: false, index: false, dotfiles: 'deny', maxAge: '7d' }),
+  );
 
   app.get('/api/health', async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`;
-    ok(res, { status: 'ok', payments: env.razorpayEnabled ? 'razorpay' : 'not-configured', time: new Date().toISOString() });
+    ok(res, {
+      status: 'ok',
+      payments: env.razorpayEnabled ? 'razorpay' : 'not-configured',
+      time: new Date().toISOString(),
+    });
   });
 
   app.use('/api/auth', authRoutes);

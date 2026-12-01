@@ -8,7 +8,9 @@ const cookieValue = (setCookie, name) => (setCookie || []).find((c) => c.startsW
 
 describe('registration', () => {
   it('validates every field and returns 422 with field errors', async () => {
-    const res = await api().post('/api/auth/register').send({ fullName: 'A', email: 'bad', phone: '123', password: 'short', confirmPassword: 'x' });
+    const res = await api()
+      .post('/api/auth/register')
+      .send({ fullName: 'A', email: 'bad', phone: '123', password: 'short', confirmPassword: 'x' });
     expect(res.status).toBe(422);
     expect(res.body.success).toBe(false);
     const fields = res.body.errors.map((e) => e.field);
@@ -17,7 +19,14 @@ describe('registration', () => {
 
   it('creates a USER even if the client sends role=ADMIN, and never returns the hash', async () => {
     const email = `${uniq('r')}@example.com`;
-    const res = await api().post('/api/auth/register').send({ fullName: 'New Fan', email, phone: '9876501234', password: 'Testpass123', confirmPassword: 'Testpass123', role: 'ADMIN' });
+    const res = await api().post('/api/auth/register').send({
+      fullName: 'New Fan',
+      email,
+      phone: '9876501234',
+      password: 'Testpass123',
+      confirmPassword: 'Testpass123',
+      role: 'ADMIN',
+    });
     expect(res.status).toBe(201);
     expect(res.body.data.user.role).toBe('USER');
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|\$2[aby]\$/);
@@ -28,7 +37,13 @@ describe('registration', () => {
 
   it('rejects a duplicate email with 409', async () => {
     const u = await makeUser();
-    const res = await api().post('/api/auth/register').send({ fullName: 'Dup User', email: u.email, phone: '9876501234', password: 'Testpass123', confirmPassword: 'Testpass123' });
+    const res = await api().post('/api/auth/register').send({
+      fullName: 'Dup User',
+      email: u.email,
+      phone: '9876501234',
+      password: 'Testpass123',
+      confirmPassword: 'Testpass123',
+    });
     expect(res.status).toBe(409);
   });
 });
@@ -81,7 +96,10 @@ describe('login, refresh and logout', () => {
   it('rejects refresh calls from untrusted origins (CSRF)', async () => {
     const u = await makeUser();
     const { cookie } = await loginAs(u);
-    const res = await api().post('/api/auth/refresh').set('Cookie', cookieValue(cookie, 'px_rt')).set('Origin', 'https://evil.example');
+    const res = await api()
+      .post('/api/auth/refresh')
+      .set('Cookie', cookieValue(cookie, 'px_rt'))
+      .set('Origin', 'https://evil.example');
     expect(res.status).toBe(403);
   });
 
@@ -98,7 +116,10 @@ describe('tokens and roles', () => {
   it('rejects missing, malformed and forged tokens', async () => {
     expect((await api().get('/api/auth/me')).status).toBe(401);
     expect((await api().get('/api/auth/me').set(auth('not-a-jwt'))).status).toBe(401);
-    const forged = jwt.sign({ sub: '1', scope: 'user' }, 'some-other-secret-that-is-long-enough-123', { issuer: 'predictx', audience: 'user' });
+    const forged = jwt.sign({ sub: '1', scope: 'user' }, 'some-other-secret-that-is-long-enough-123', {
+      issuer: 'predictx',
+      audience: 'user',
+    });
     expect((await api().get('/api/auth/me').set(auth(forged))).status).toBe(401);
   });
 
@@ -127,9 +148,15 @@ describe('profile and passwords', () => {
     expect(p.body.data.user.name).toBe('Renamed Person');
     expect(p.body.data.user.role).toBe('USER');
 
-    const bad = await api().post('/api/auth/change-password').set(auth(token)).send({ currentPassword: 'nope', newPassword: 'Another123', confirmPassword: 'Another123' });
+    const bad = await api()
+      .post('/api/auth/change-password')
+      .set(auth(token))
+      .send({ currentPassword: 'nope', newPassword: 'Another123', confirmPassword: 'Another123' });
     expect(bad.status).toBe(422);
-    const good = await api().post('/api/auth/change-password').set(auth(token)).send({ currentPassword: u.password, newPassword: 'Another123', confirmPassword: 'Another123' });
+    const good = await api()
+      .post('/api/auth/change-password')
+      .set(auth(token))
+      .send({ currentPassword: u.password, newPassword: 'Another123', confirmPassword: 'Another123' });
     expect(good.status).toBe(200);
     expect((await api().post('/api/auth/login').send({ email: u.email, password: 'Another123' })).status).toBe(200);
   });
@@ -141,11 +168,19 @@ describe('profile and passwords', () => {
     expect(unknown.status).toBe(200);
     expect(known.body.message).toBe(unknown.body.message);
     // the reply does not wait for the mail, so the test does
-    const mail = await vi.waitFor(() => { const m = sentMail.find((x) => x.to === u.email); expect(m).toBeDefined(); return m; });
+    const mail = await vi.waitFor(() => {
+      const m = sentMail.find((x) => x.to === u.email);
+      expect(m).toBeDefined();
+      return m;
+    });
     const token = decodeURIComponent(mail.text.match(/token=([^\s]+)/)[1]);
-    const reset = await api().post('/api/auth/reset-password').send({ token, password: 'Resetpass9', confirmPassword: 'Resetpass9' });
+    const reset = await api()
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'Resetpass9', confirmPassword: 'Resetpass9' });
     expect(reset.status).toBe(200);
-    const again = await api().post('/api/auth/reset-password').send({ token, password: 'Resetpass9', confirmPassword: 'Resetpass9' });
+    const again = await api()
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'Resetpass9', confirmPassword: 'Resetpass9' });
     expect(again.status).toBe(400);
     expect((await api().post('/api/auth/login').send({ email: u.email, password: 'Resetpass9' })).status).toBe(200);
   });

@@ -9,7 +9,8 @@ const args = process.argv.slice(2);
 const days = args.includes('--days') ? Number(args[args.indexOf('--days') + 1]) : undefined;
 
 try {
-  if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 60)) throw new Error('--days must be a whole number from 1 to 60');
+  if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 60))
+    throw new Error('--days must be a whole number from 1 to 60');
   console.log(await syncMlPredictions({ publish: args.includes('--publish'), days }));
 } catch (err) {
   console.error(err.message);

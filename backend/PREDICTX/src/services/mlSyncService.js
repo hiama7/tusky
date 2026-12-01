@@ -26,7 +26,8 @@ const COLORS = ['#386BFF', '#8657FF', '#20D9A0', '#FFB547', '#FF5263', '#38BDF8'
 /** Percentages with two decimals that total exactly 100 (largest remainder). */
 export function toPercentages(probs) {
   const total = probs.reduce((a, b) => a + b, 0);
-  if (!(total > 0) || probs.some((p) => !Number.isFinite(p) || p < 0)) throw new Error(`invalid probabilities ${probs}`);
+  if (!(total > 0) || probs.some((p) => !Number.isFinite(p) || p < 0))
+    throw new Error(`invalid probabilities ${probs}`);
   const exact = probs.map((p) => (p / total) * 10_000);
   const units = exact.map(Math.floor);
   const order = exact.map((v, i) => [v - units[i], i]).sort((a, b) => b[0] - a[0]);
@@ -55,15 +56,22 @@ export function toPrediction(row) {
   const f = row.features || {};
   const d = row.details || {};
   const factors = [];
-  if (Number.isFinite(f.h_elo) && Number.isFinite(f.a_elo)) factors.push(`Strength rating (Elo): ${row.home} ${Math.round(f.h_elo)}, ${row.away} ${Math.round(f.a_elo)}.`);
-  if (Number.isFinite(f.h_rest) && Number.isFinite(f.a_rest)) factors.push(`Days since the last match: ${row.home} ${Math.round(f.h_rest)}, ${row.away} ${Math.round(f.a_rest)}.`);
+  if (Number.isFinite(f.h_elo) && Number.isFinite(f.a_elo))
+    factors.push(`Strength rating (Elo): ${row.home} ${Math.round(f.h_elo)}, ${row.away} ${Math.round(f.a_elo)}.`);
+  if (Number.isFinite(f.h_rest) && Number.isFinite(f.a_rest))
+    factors.push(
+      `Days since the last match: ${row.home} ${Math.round(f.h_rest)}, ${row.away} ${Math.round(f.a_rest)}.`,
+    );
   const over = d.over_under?.['2.5']?.over;
   if (Number.isFinite(over)) factors.push(`Model estimate of over 2.5 goals: ${pct(over)}.`);
   if (Number.isFinite(d.btts)) factors.push(`Model estimate that both teams score: ${pct(d.btts)}.`);
   const top = d.top_scores?.[0];
   if (top) factors.push(`Single most likely scoreline: ${top.home}-${top.away} (${pct(top.p)}).`);
 
-  const expected = row.expHome !== null && row.expAway !== null ? ` Expected score: ${row.expHome.toFixed(1)} - ${row.expAway.toFixed(1)}.` : '';
+  const expected =
+    row.expHome !== null && row.expAway !== null
+      ? ` Expected score: ${row.expHome.toFixed(1)} - ${row.expAway.toFixed(1)}.`
+      : '';
   const summary =
     `Statistical model estimate: ${row.home} ${a}%${threeWay ? `, draw ${draw}%` : ''}, ${row.away} ${b}%.${expected} ` +
     'Based on past results only: the model does not know about injuries, line-ups or team news. Probabilities are not a guarantee of any result.';
@@ -93,11 +101,17 @@ const letter = (mine, theirs) => (mine > theirs ? 'W' : mine < theirs ? 'L' : 'D
 export function postgresSource(url = env.ML_DATABASE_URL) {
   const withClient = async (fn) => {
     if (!url) throw ApiError.badRequest('ML sync is not configured: set ML_DATABASE_URL in the backend .env');
-    const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 5000, options: '-c default_transaction_read_only=on' });
+    const client = new pg.Client({
+      connectionString: url,
+      connectionTimeoutMillis: 5000,
+      options: '-c default_transaction_read_only=on',
+    });
     try {
       await client.connect();
     } catch (err) {
-      throw ApiError.badRequest(`Cannot reach the ML database (${err.code || err.message}). Is it running? docker compose up -d postgres`);
+      throw ApiError.badRequest(
+        `Cannot reach the ML database (${err.code || err.message}). Is it running? docker compose up -d postgres`,
+      );
     }
     try {
       return await fn(client);
@@ -138,21 +152,38 @@ export function postgresSource(url = env.ML_DATABASE_URL) {
             past.rows
               .filter((x) => x.home_team_id === team || x.away_team_id === team)
               .slice(0, 5)
-              .map((x) => (x.home_team_id === team ? letter(x.home_score, x.away_score) : letter(x.away_score, x.home_score)))
+              .map((x) =>
+                x.home_team_id === team ? letter(x.home_score, x.away_score) : letter(x.away_score, x.home_score),
+              )
               .reverse(); // oldest first, newest last
           const h2h = { played: 0, aWins: 0, bWins: 0, draws: 0 };
           for (const x of past.rows) {
             const pair = [x.home_team_id, x.away_team_id];
             if (!pair.includes(r.home_team_id) || !pair.includes(r.away_team_id)) continue;
-            const mine = x.home_team_id === r.home_team_id ? [x.home_score, x.away_score] : [x.away_score, x.home_score];
+            const mine =
+              x.home_team_id === r.home_team_id ? [x.home_score, x.away_score] : [x.away_score, x.home_score];
             h2h.played += 1;
             h2h[{ W: 'aWins', L: 'bWins', D: 'draws' }[letter(...mine)]] += 1;
           }
           out.push({
-            id: r.id, sport: r.sport, startsAt: r.start_time, venue: [r.venue, r.city].filter(Boolean).join(', ') || null,
-            competition: r.competition, home: r.home, away: r.away, modelVersion: r.model_version,
-            pHome: r.p_home, pDraw: r.p_draw, pAway: r.p_away, expHome: r.exp_home_score, expAway: r.exp_away_score,
-            details: r.details, features: r.features, formHome: form(r.home_team_id), formAway: form(r.away_team_id), headToHead: h2h,
+            id: r.id,
+            sport: r.sport,
+            startsAt: r.start_time,
+            venue: [r.venue, r.city].filter(Boolean).join(', ') || null,
+            competition: r.competition,
+            home: r.home,
+            away: r.away,
+            modelVersion: r.model_version,
+            pHome: r.p_home,
+            pDraw: r.p_draw,
+            pAway: r.p_away,
+            expHome: r.exp_home_score,
+            expAway: r.exp_away_score,
+            details: r.details,
+            features: r.features,
+            formHome: form(r.home_team_id),
+            formAway: form(r.away_team_id),
+            headToHead: h2h,
           });
         }
         return out;
@@ -165,7 +196,13 @@ export function postgresSource(url = env.ML_DATABASE_URL) {
           'select id, status::text, start_time, home_score, away_score from matches where id = any($1::int[])',
           [ids],
         );
-        return rows.map((r) => ({ id: r.id, status: r.status, startsAt: r.start_time, homeScore: r.home_score, awayScore: r.away_score }));
+        return rows.map((r) => ({
+          id: r.id,
+          status: r.status,
+          startsAt: r.start_time,
+          homeScore: r.home_score,
+          awayScore: r.away_score,
+        }));
       }),
   };
 }
@@ -189,14 +226,26 @@ async function importMatch(db, row, sport) {
     return db.team.upsert({
       where: { sportId_name: { sportId: sport.id, name: teamName } },
       update: {},
-      create: { sportId: sport.id, name: teamName, shortName: shortCode(teamName).slice(0, 5), color: COLORS[teamName.length % COLORS.length] },
+      create: {
+        sportId: sport.id,
+        name: teamName,
+        shortName: shortCode(teamName).slice(0, 5),
+        color: COLORS[teamName.length % COLORS.length],
+      },
     });
   };
   const [teamA, teamB] = [await team(row.home), await team(row.away)];
   const match = await db.match.create({
     data: {
-      externalId, sportId: sport.id, tournamentId: tournament.id, teamAId: teamA.id, teamBId: teamB.id,
-      startsAt: row.startsAt, venue, predictionPrice: env.ML_PREDICTION_PRICE.toFixed(2), published: false,
+      externalId,
+      sportId: sport.id,
+      tournamentId: tournament.id,
+      teamAId: teamA.id,
+      teamBId: teamB.id,
+      startsAt: row.startsAt,
+      venue,
+      predictionPrice: env.ML_PREDICTION_PRICE.toFixed(2),
+      published: false,
     },
     include: { prediction: true },
   });
@@ -205,8 +254,16 @@ async function importMatch(db, row, sport) {
 
 const comparable = (p) =>
   JSON.stringify([
-    p.outcomeFormat, Number(p.teamAProbability), Number(p.teamBProbability), p.drawProbability === null ? null : Number(p.drawProbability),
-    p.modelVersion, p.recentForm?.teamA, p.recentForm?.teamB, p.headToHead?.played, p.headToHead?.aWins, p.headToHead?.bWins,
+    p.outcomeFormat,
+    Number(p.teamAProbability),
+    Number(p.teamBProbability),
+    p.drawProbability === null ? null : Number(p.drawProbability),
+    p.modelVersion,
+    p.recentForm?.teamA,
+    p.recentForm?.teamB,
+    p.headToHead?.played,
+    p.headToHead?.aWins,
+    p.headToHead?.bWins,
   ]);
 
 async function syncOne(row, sport, publish, adminId, stats) {
@@ -216,8 +273,14 @@ async function syncOne(row, sport, publish, adminId, stats) {
     else if (match.archivedAt) {
       stats.skippedArchived += 1;
       return;
-    } else if (new Date(match.startsAt).getTime() !== new Date(row.startsAt).getTime() || (row.venue && match.venue !== venue)) {
-      await db.match.update({ where: { id: match.id }, data: { startsAt: row.startsAt, ...(row.venue ? { venue } : {}) } });
+    } else if (
+      new Date(match.startsAt).getTime() !== new Date(row.startsAt).getTime() ||
+      (row.venue && match.venue !== venue)
+    ) {
+      await db.match.update({
+        where: { id: match.id },
+        data: { startsAt: row.startsAt, ...(row.venue ? { venue } : {}) },
+      });
       stats.matchesRescheduled += 1;
     }
     // Publishing a prediction is pointless if the match itself stays hidden.
@@ -265,7 +328,11 @@ async function syncOne(row, sport, publish, adminId, stats) {
 /** Marks imported matches finished/cancelled/postponed from the ML database. */
 async function syncResults(source, stats) {
   const open = await prisma.match.findMany({
-    where: { externalId: { startsWith: 'ml:' }, status: { in: ['UPCOMING', 'LIVE', 'POSTPONED'] }, startsAt: { lte: new Date() } },
+    where: {
+      externalId: { startsWith: 'ml:' },
+      status: { in: ['UPCOMING', 'LIVE', 'POSTPONED'] },
+      startsAt: { lte: new Date() },
+    },
     include: { result: true },
   });
   if (!open.length) return;
@@ -283,7 +350,10 @@ async function syncResults(source, stats) {
       winningTeamId,
       isDraw: winningTeamId === null,
       scoreSummary: `${r.homeScore}-${r.awayScore}`,
-      resultDescription: winningTeamId === null ? `Match drawn ${r.homeScore}-${r.awayScore}` : `${winningTeamId === m.teamAId ? 'Home' : 'Away'} side won ${r.homeScore}-${r.awayScore}`,
+      resultDescription:
+        winningTeamId === null
+          ? `Match drawn ${r.homeScore}-${r.awayScore}`
+          : `${winningTeamId === m.teamAId ? 'Home' : 'Away'} side won ${r.homeScore}-${r.awayScore}`,
       matchCompletedAt: new Date(r.startsAt),
       source: 'PROVIDER',
     };
@@ -295,10 +365,27 @@ async function syncResults(source, stats) {
   }
 }
 
-export async function syncMlPredictions({ publish = false, days = env.ML_SYNC_DAYS, adminId = null, source = postgresSource() } = {}) {
+export async function syncMlPredictions({
+  publish = false,
+  days = env.ML_SYNC_DAYS,
+  adminId = null,
+  source = postgresSource(),
+} = {}) {
   const stats = {
-    found: 0, matchesCreated: 0, matchesRescheduled: 0, predictionsCreated: 0, predictionsUpdated: 0, published: 0, unchanged: 0,
-    liveNotUpdated: 0, keptManual: 0, skippedArchived: 0, skippedNoSport: 0, skippedStarted: 0, failed: 0, resultsRecorded: 0,
+    found: 0,
+    matchesCreated: 0,
+    matchesRescheduled: 0,
+    predictionsCreated: 0,
+    predictionsUpdated: 0,
+    published: 0,
+    unchanged: 0,
+    liveNotUpdated: 0,
+    keptManual: 0,
+    skippedArchived: 0,
+    skippedNoSport: 0,
+    skippedStarted: 0,
+    failed: 0,
+    resultsRecorded: 0,
   };
   const rows = await source.upcoming({ days });
   stats.found = rows.length;

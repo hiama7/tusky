@@ -5,8 +5,29 @@ import { gnewsProvider, toArticle } from '../src/services/gnewsProvider.js';
 import { clearStandingsCache, findTeam, standingsFor, teamKey } from '../src/services/standingsService.js';
 import { api, loginAs, auth, makeMatch, makeUser, prisma } from './helpers.js';
 
-const team = (position, shortName, name) => ({ position, team: { shortName, name }, playedGames: 12, won: 7, draw: 3, lost: 2, goalDifference: 9, points: 24 });
-const TABLE = { competition: { name: 'Premier League' }, standings: [{ type: 'TOTAL', table: [team(1, 'Arsenal', 'Arsenal FC'), team(2, 'Leeds United', 'Leeds United FC'), team(3, 'Man United', 'Manchester United FC')] }] };
+const team = (position, shortName, name) => ({
+  position,
+  team: { shortName, name },
+  playedGames: 12,
+  won: 7,
+  draw: 3,
+  lost: 2,
+  goalDifference: 9,
+  points: 24,
+});
+const TABLE = {
+  competition: { name: 'Premier League' },
+  standings: [
+    {
+      type: 'TOTAL',
+      table: [
+        team(1, 'Arsenal', 'Arsenal FC'),
+        team(2, 'Leeds United', 'Leeds United FC'),
+        team(3, 'Man United', 'Manchester United FC'),
+      ],
+    },
+  ],
+};
 const reply = (body, ok = true, status = 200) => vi.fn().mockResolvedValue({ ok, status, json: async () => body });
 const fixture = { sport: 'football', tournament: 'Premier League', teamA: 'Leeds', teamB: 'Arsenal' };
 
@@ -52,7 +73,9 @@ describe('league tables', () => {
     expect(await standingsFor(fixture)).toEqual({ available: false });
     clearStandingsCache();
     vi.stubGlobal('fetch', reply(TABLE));
-    expect(await standingsFor({ ...fixture, teamA: 'Kaizer Chiefs', teamB: 'Orlando Pirates' })).toEqual({ available: false });
+    expect(await standingsFor({ ...fixture, teamA: 'Kaizer Chiefs', teamB: 'Orlando Pirates' })).toEqual({
+      available: false,
+    });
   });
 
   it('is served for published matches only', async () => {
@@ -64,7 +87,15 @@ describe('league tables', () => {
 });
 
 describe('headlines', () => {
-  const item = { title: 'A headline', description: 'Short summary', url: 'https://example.com/a', source: { name: 'Example Times' }, publishedAt: new Date().toISOString(), image: 'https://example.com/p.jpg', content: 'the full text' };
+  const item = {
+    title: 'A headline',
+    description: 'Short summary',
+    url: 'https://example.com/a',
+    source: { name: 'Example Times' },
+    publishedAt: new Date().toISOString(),
+    image: 'https://example.com/p.jpg',
+    content: 'the full text',
+  };
 
   it('keeps a summary and a link, not the article or its photo', () => {
     const a = toArticle(item, 'Football');
@@ -88,9 +119,21 @@ describe('headlines', () => {
   });
 
   it('recognises one story told by several outlets, and keeps different ones', () => {
-    expect(sameStory('Jannik Sinner ruled out of Australian Open after surgery', 'Jannik Sinner won’t play 2027 Australian Open')).toBe(true);
-    expect(sameStory('Box score: Montana State vs. Northwest Indian College', 'Box score: Montana State vs. Northwest Indian College')).toBe(true);
-    expect(sameStory('Box score: Montana State vs. Carroll College', 'Box score: Idaho State vs. Boise Bible College')).toBe(false);
+    expect(
+      sameStory(
+        'Jannik Sinner ruled out of Australian Open after surgery',
+        'Jannik Sinner won’t play 2027 Australian Open',
+      ),
+    ).toBe(true);
+    expect(
+      sameStory(
+        'Box score: Montana State vs. Northwest Indian College',
+        'Box score: Montana State vs. Northwest Indian College',
+      ),
+    ).toBe(true);
+    expect(
+      sameStory('Box score: Montana State vs. Carroll College', 'Box score: Idaho State vs. Boise Bible College'),
+    ).toBe(false);
     expect(sameStory('Jannik Sinner ruled out of Australian Open', 'Australian Open raises prize money')).toBe(false);
     expect(sameStory('Alpha Rovers appoint Smith as manager', 'Beta Rovers appoint Jones as manager')).toBe(false);
   });
@@ -99,7 +142,16 @@ describe('headlines', () => {
     env.GNEWS_API_KEY = 'test-key';
     const id = Date.now().toString(36);
     const story = (n, title) => ({ ...item, url: `https://example.com/${id}-${n}`, title });
-    vi.stubGlobal('fetch', reply({ articles: [story(1, `Zeta${id} Rovers appoint Quill${id} manager`), story(2, `Zeta${id} Rovers appoint Quill${id} as new manager`), story(3, `Bet of the day ${id}`)] }));
+    vi.stubGlobal(
+      'fetch',
+      reply({
+        articles: [
+          story(1, `Zeta${id} Rovers appoint Quill${id} manager`),
+          story(2, `Zeta${id} Rovers appoint Quill${id} as new manager`),
+          story(3, `Bet of the day ${id}`),
+        ],
+      }),
+    );
     const admin = await loginAs(await makeUser({ role: 'ADMIN' }), 'admin');
     const res = await api().post('/api/admin/integrations/news/import').set(auth(admin.token));
     // the stand-in answers all four topics with the same three articles
@@ -109,7 +161,10 @@ describe('headlines', () => {
   it('imports as drafts through the admin endpoint, once', async () => {
     env.GNEWS_API_KEY = 'test-key';
     const url = `https://example.com/${Date.now()}`;
-    vi.stubGlobal('fetch', reply({ articles: [{ ...item, url, title: `Yarrow${Date.now()} signs Vexley${Date.now()} deal` }] }));
+    vi.stubGlobal(
+      'fetch',
+      reply({ articles: [{ ...item, url, title: `Yarrow${Date.now()} signs Vexley${Date.now()} deal` }] }),
+    );
     const admin = await loginAs(await makeUser({ role: 'ADMIN' }), 'admin');
     const first = await api().post('/api/admin/integrations/news/import').set(auth(admin.token));
     expect(first.body.data).toMatchObject({ provider: 'gnews', imported: 1 });

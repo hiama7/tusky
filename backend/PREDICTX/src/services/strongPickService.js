@@ -24,6 +24,7 @@ export function testedRecord(report = modelReports().weakness) {
 
 /** For one prediction as sent to an entitled viewer: the tested record, or null. */
 export function strongPick(prediction, sportSlug, report) {
-  if (sportSlug !== 'football' || prediction.source !== 'MODEL' || prediction.isDemo || !isStrongPick(prediction)) return null;
+  if (sportSlug !== 'football' || prediction.source !== 'MODEL' || prediction.isDemo || !isStrongPick(prediction))
+    return null;
   return testedRecord(report);
 }

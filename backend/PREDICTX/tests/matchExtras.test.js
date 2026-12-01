@@ -5,18 +5,28 @@ import { ageOn, clearPlayersCache, playersFor } from '../src/services/playersSer
 import { api, makeMatch, prisma } from './helpers.js';
 
 const person = (id, name) => ({ id, name, position: 'Offence', nationality: 'England', dateOfBirth: '2000-06-15' });
-const SQUADS = { teams: [
-  { id: 1, shortName: 'Arsenal', name: 'Arsenal FC', squad: [person(10, 'Quiet Defender'), person(11, 'Top Scorer')] },
-  { id: 2, shortName: 'Leeds United', name: 'Leeds United FC', squad: [person(20, 'Other Player')] },
-] };
-const SCORERS = { scorers: [
-  { team: { id: 1 }, player: person(11, 'Top Scorer'), playedMatches: 12, goals: 9, assists: null, penalties: 2 },
-  { team: { id: 1 }, player: person(12, 'Late Signing'), playedMatches: 3, goals: 1, assists: 1, penalties: null },
-] };
-const provider = ({ scorersOk = true } = {}) => vi.fn(async (url) => {
-  const scorers = String(url).includes('/scorers');
-  return { ok: !scorers || scorersOk, status: 429, json: async () => (scorers ? SCORERS : SQUADS) };
-});
+const SQUADS = {
+  teams: [
+    {
+      id: 1,
+      shortName: 'Arsenal',
+      name: 'Arsenal FC',
+      squad: [person(10, 'Quiet Defender'), person(11, 'Top Scorer')],
+    },
+    { id: 2, shortName: 'Leeds United', name: 'Leeds United FC', squad: [person(20, 'Other Player')] },
+  ],
+};
+const SCORERS = {
+  scorers: [
+    { team: { id: 1 }, player: person(11, 'Top Scorer'), playedMatches: 12, goals: 9, assists: null, penalties: 2 },
+    { team: { id: 1 }, player: person(12, 'Late Signing'), playedMatches: 3, goals: 1, assists: 1, penalties: null },
+  ],
+};
+const provider = ({ scorersOk = true } = {}) =>
+  vi.fn(async (url) => {
+    const scorers = String(url).includes('/scorers');
+    return { ok: !scorers || scorersOk, status: 429, json: async () => (scorers ? SCORERS : SQUADS) };
+  });
 const fixture = { sport: 'football', tournament: 'Premier League', teamA: 'Leeds', teamB: 'Arsenal' };
 
 afterEach(() => {
@@ -75,7 +85,18 @@ describe('match news', () => {
   it('returns published articles about either team, never drafts', async () => {
     const match = await makeMatch({ withPrediction: false });
     const { teamA } = await prisma.match.findUnique({ where: { id: match.id }, include: { teamA: true } });
-    const article = (slug, publicationStatus, title) => prisma.news.create({ data: { slug: `${slug}-${match.id}`, title, description: 'Summary', content: 'Body', category: 'Football', publicationStatus, publishedAt: new Date(Date.now() - 60_000) } });
+    const article = (slug, publicationStatus, title) =>
+      prisma.news.create({
+        data: {
+          slug: `${slug}-${match.id}`,
+          title,
+          description: 'Summary',
+          content: 'Body',
+          category: 'Football',
+          publicationStatus,
+          publishedAt: new Date(Date.now() - 60_000),
+        },
+      });
     await article('shown', 'PUBLISHED', `${teamA.name} name their squad`);
     await article('draft', 'DRAFT', `${teamA.name} draft story`);
     await article('unrelated', 'PUBLISHED', 'Something else entirely');

@@ -31,7 +31,8 @@ export async function aiRequest(path, { method = 'GET', body, slow = false } = {
   if (res.ok && data) return data;
   // the service's own messages are written for an admin and hold no secrets
   const detail = typeof data?.detail === 'string' ? data.detail : `The AI service answered ${res.status}`;
-  if (res.status === 401) throw ApiError.unavailable('The AI service refused the token: AI_SERVICE_TOKEN differs between the two');
+  if (res.status === 401)
+    throw ApiError.unavailable('The AI service refused the token: AI_SERVICE_TOKEN differs between the two');
   if (res.status === 404) throw ApiError.notFound('The AI service does not know this match');
   if (res.status === 409) throw ApiError.conflict(detail);
   throw new ApiError(res.status === 429 ? 429 : res.status === 503 ? 503 : 502, detail);

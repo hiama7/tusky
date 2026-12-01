@@ -21,7 +21,8 @@ export function createOrder({ amountPaise, receipt, notes }) {
 
 export const fetchPayment = (paymentId) => client().payments.fetch(paymentId);
 export const capturePayment = (paymentId, amountPaise) => client().payments.capture(paymentId, amountPaise, 'INR');
-export const refundPayment = (paymentId, amountPaise, notes) => client().payments.refund(paymentId, { amount: amountPaise, notes });
+export const refundPayment = (paymentId, amountPaise, notes) =>
+  client().payments.refund(paymentId, { amount: amountPaise, notes });
 
 /** Constant-time comparison of two hex HMACs. */
 function safeEqualHex(expected, received) {

@@ -73,7 +73,9 @@ describe('free trial', () => {
     const matches = await Promise.all([makeMatch(), makeMatch(), makeMatch(), makeMatch(), makeMatch()]);
     const u = await makeUser();
     const { token } = await loginAs(u);
-    const results = await Promise.all(matches.map((m) => api().post('/api/trial/activate').set(auth(token)).send({ matchId: m.id })));
+    const results = await Promise.all(
+      matches.map((m) => api().post('/api/trial/activate').set(auth(token)).send({ matchId: m.id })),
+    );
     const statuses = results.map((r) => r.status).sort();
     expect(statuses.filter((s) => s === 201)).toHaveLength(1);
     expect(statuses.filter((s) => s === 409)).toHaveLength(4);
@@ -115,9 +117,21 @@ describe('unpublishing a prediction', () => {
     const other = await makeUser();
     const { token: buyerToken } = await loginAs(buyer);
     const { token: otherToken } = await loginAs(other);
-    const txn = await prisma.transaction.create({ data: { transactionReference: `T-${m.id}-${buyer.id}`, userId: buyer.id, transactionType: 'PREDICTION', amount: '30.00', matchId: m.id, paymentStatus: 'CAPTURED' } });
+    const txn = await prisma.transaction.create({
+      data: {
+        transactionReference: `T-${m.id}-${buyer.id}`,
+        userId: buyer.id,
+        transactionType: 'PREDICTION',
+        amount: '30.00',
+        matchId: m.id,
+        paymentStatus: 'CAPTURED',
+      },
+    });
     await prisma.purchase.create({ data: { userId: buyer.id, matchId: m.id, transactionId: txn.id, amount: '30.00' } });
-    await prisma.prediction.update({ where: { matchId: m.id }, data: { publicationStatus: 'UNPUBLISHED', publishedAt: new Date() } });
+    await prisma.prediction.update({
+      where: { matchId: m.id },
+      data: { publicationStatus: 'UNPUBLISHED', publishedAt: new Date() },
+    });
 
     const mine = await api().get(`/api/matches/${m.id}/prediction`).set(auth(buyerToken));
     expect(mine.body.data.locked).toBe(false);
@@ -128,7 +142,16 @@ describe('unpublishing a prediction', () => {
 
     // a never-published draft is hidden even from someone holding an entitlement
     const d = await makeMatch({ predictionStatus: 'DRAFT' });
-    const t2 = await prisma.transaction.create({ data: { transactionReference: `T-${d.id}-${buyer.id}`, userId: buyer.id, transactionType: 'PREDICTION', amount: '30.00', matchId: d.id, paymentStatus: 'CAPTURED' } });
+    const t2 = await prisma.transaction.create({
+      data: {
+        transactionReference: `T-${d.id}-${buyer.id}`,
+        userId: buyer.id,
+        transactionType: 'PREDICTION',
+        amount: '30.00',
+        matchId: d.id,
+        paymentStatus: 'CAPTURED',
+      },
+    });
     await prisma.purchase.create({ data: { userId: buyer.id, matchId: d.id, transactionId: t2.id, amount: '30.00' } });
     const draft = await api().get(`/api/matches/${d.id}/prediction`).set(auth(buyerToken));
     expect(draft.body.data.locked).toBe(true);

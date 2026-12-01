@@ -24,12 +24,17 @@ function mailCatcher() {
         return;
       }
       for (const line of text.split('\r\n').filter(Boolean)) {
-        if (/^DATA/i.test(line)) { data = true; socket.write('354 send it\r\n'); } else if (/^QUIT/i.test(line)) socket.end('221 bye\r\n');
+        if (/^DATA/i.test(line)) {
+          data = true;
+          socket.write('354 send it\r\n');
+        } else if (/^QUIT/i.test(line)) socket.end('221 bye\r\n');
         else socket.write('250 ok\r\n');
       }
     });
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, received, port: server.address().port })));
+  return new Promise((resolve) =>
+    server.listen(0, '127.0.0.1', () => resolve({ server, received, port: server.address().port })),
+  );
 }
 
 describe('mail delivery', () => {
@@ -37,7 +42,11 @@ describe('mail delivery', () => {
     const { server, received, port } = await mailCatcher();
     const transport = nodemailer.createTransport({ host: '127.0.0.1', port, secure: false, ignoreTLS: true });
     const link = 'https://example.test/reset-password?token=abc123';
-    await transport.sendMail({ from: 'TUSKY <no-reply@example.test>', to: 'someone@example.test', ...passwordResetEmail('Sam', link) });
+    await transport.sendMail({
+      from: 'TUSKY <no-reply@example.test>',
+      to: 'someone@example.test',
+      ...passwordResetEmail('Sam', link),
+    });
     server.close();
     const message = received[0].replace(/=\r\n/g, '').replace(/=3D/g, '=');
     expect(message).toContain('Reset your TUSKY password');
@@ -70,7 +79,13 @@ describe('page views', () => {
 
   it('is open to post to and admin-only to read', async () => {
     expect((await api().post('/api/hit').send({ path: '/news' })).status).toBe(204);
-    expect((await api().post('/api/hit').send({ path: { nested: 1 } })).status).toBe(204);
+    expect(
+      (
+        await api()
+          .post('/api/hit')
+          .send({ path: { nested: 1 } })
+      ).status,
+    ).toBe(204);
     expect((await api().get('/api/admin/page-views')).status).toBe(401);
     const admin = await loginAs(await makeUser({ role: 'ADMIN' }), 'admin');
     const res = await api().get('/api/admin/page-views').set(auth(admin.token));

@@ -19,8 +19,14 @@ function arg(name) {
 function askHidden(question) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    rl._writeToOutput = (s) => { if (s.includes(question)) rl.output.write(s); };
-    rl.question(question, (answer) => { rl.close(); process.stdout.write('\n'); resolve(answer); });
+    rl._writeToOutput = (s) => {
+      if (s.includes(question)) rl.output.write(s);
+    };
+    rl.question(question, (answer) => {
+      rl.close();
+      process.stdout.write('\n');
+      resolve(answer);
+    });
   });
 }
 
@@ -40,11 +46,19 @@ async function main() {
     const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS || 12));
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
-      await prisma.user.update({ where: { id: existing.id }, data: { role: 'ADMIN', passwordHash, accountStatus: 'ACTIVE' } });
-      await prisma.refreshToken.updateMany({ where: { userId: existing.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { role: 'ADMIN', passwordHash, accountStatus: 'ACTIVE' },
+      });
+      await prisma.refreshToken.updateMany({
+        where: { userId: existing.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
       console.log(`✓ ${email} is now an administrator (password reset, old sessions revoked).`);
     } else {
-      await prisma.user.create({ data: { fullName: name, email, passwordHash, role: 'ADMIN', emailVerifiedAt: new Date() } });
+      await prisma.user.create({
+        data: { fullName: name, email, passwordHash, role: 'ADMIN', emailVerifiedAt: new Date() },
+      });
       console.log(`✓ Administrator ${email} created.`);
     }
   } finally {

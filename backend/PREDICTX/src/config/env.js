@@ -66,7 +66,9 @@ export const env = {
   ...parsed.data,
   isProd: parsed.data.NODE_ENV === 'production',
   isTest: parsed.data.NODE_ENV === 'test',
-  corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+  corsOrigins: parsed.data.CORS_ORIGINS.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   razorpayEnabled: Boolean(parsed.data.RAZORPAY_KEY_ID && parsed.data.RAZORPAY_KEY_SECRET),
 };
 
@@ -75,7 +77,8 @@ export const env = {
 if (!env.isTest) {
   try {
     const root = parseEnv(readFileSync(new URL('../../../../.env', import.meta.url), 'utf8'));
-    for (const key of ['FOOTBALL_DATA_API_KEY', 'GNEWS_API_KEY', 'ALERT_WEBHOOK_URL', 'AI_SERVICE_TOKEN']) env[key] ||= root[key] || '';
+    for (const key of ['FOOTBALL_DATA_API_KEY', 'GNEWS_API_KEY', 'ALERT_WEBHOOK_URL', 'AI_SERVICE_TOKEN'])
+      env[key] ||= root[key] || '';
   } catch {
     /* no root .env */
   }

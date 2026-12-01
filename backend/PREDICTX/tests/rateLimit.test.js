@@ -9,7 +9,9 @@ describe('login rate limiting', () => {
   it('returns 429 after 10 attempts for the same email from one IP', async () => {
     const statuses = [];
     for (let i = 0; i < 12; i += 1) {
-      const res = await api().post('/api/auth/login').send({ email: 'brute@example.com', password: `guess-${i}` });
+      const res = await api()
+        .post('/api/auth/login')
+        .send({ email: 'brute@example.com', password: `guess-${i}` });
       statuses.push(res.status);
     }
     expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
