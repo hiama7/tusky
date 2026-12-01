@@ -388,7 +388,7 @@ export default function MatchDetails() {
                         <span className="font-semibold">Draw</span>
                         <span className="font-display text-3xl font-bold text-muted">{p.probDraw}%</span>
                       </div>
-                      <ProbBar value={p.probDraw} color="#A7B4D6" delay={100} />
+                      <ProbBar value={p.probDraw} color="#5B6B86" delay={100} />
                     </div>
                   )}
                   <div>
@@ -448,7 +448,7 @@ export default function MatchDetails() {
               <div className="absolute inset-0 flex items-center justify-center bg-ink/40 p-4">
                 <div
                   className="glass w-full max-w-md p-6 text-center shadow-2xl animate-scale-in"
-                  style={{ background: 'linear-gradient(160deg,rgba(9,14,29,.95),rgba(6,9,20,.95))' }}
+                  style={{ background: 'rgba(17,24,38,.96)' }}
                 >
                   <div className="pulse-ring mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange/15">
                     <Lock className="h-7 w-7 text-orange" />

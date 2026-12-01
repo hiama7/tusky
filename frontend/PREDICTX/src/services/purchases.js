@@ -57,7 +57,7 @@ export async function payOnline(item, { method } = {}) {
       name: 'TUSKY',
       description: order.description,
       prefill: { ...order.prefill, ...(method ? { method } : {}) },
-      theme: { color: '#39FF14' },
+      theme: { color: '#34D399' },
       handler: async (response) => {
         settled = true;
         try {

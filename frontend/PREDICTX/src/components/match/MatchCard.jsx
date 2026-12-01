@@ -31,7 +31,7 @@ export default function MatchCard({ match, unlocked = match.unlocked, to, compac
             {match.teamA.name}
           </p>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-ink-2 font-display text-xs font-bold text-white shadow-[0_0_22px_-4px_rgba(255,255,255,.75)] transition-transform duration-500 group-hover:rotate-[360deg]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-ink-2 font-display text-xs font-bold text-white shadow-[0_0_22px_-4px_rgba(255,255,255,.75)] transition-transform duration-500 group-hover:rotate-[360deg]">
           VS
         </span>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">

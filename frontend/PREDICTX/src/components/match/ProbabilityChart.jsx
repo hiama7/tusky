@@ -9,8 +9,8 @@ export default function ProbabilityChart({ match, prediction }) {
     datasets: [
       {
         data: [prediction.probA, ...(draw ? [prediction.probDraw] : []), prediction.probB],
-        backgroundColor: [match.teamA.color, ...(draw ? ['#A7B4D6'] : []), match.teamB.color],
-        borderColor: '#090E1D',
+        backgroundColor: [match.teamA.color, ...(draw ? ['#5B6B86'] : []), match.teamB.color],
+        borderColor: '#111826',
         borderWidth: 4,
         hoverOffset: 6,
       },

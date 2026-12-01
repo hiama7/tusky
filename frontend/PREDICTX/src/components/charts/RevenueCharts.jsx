@@ -55,7 +55,7 @@ export function DonutChart({ labels, values, colors, height = 240 }) {
   const data = {
     labels,
     datasets: [
-      { data: values, backgroundColor: colors || Object.values(COLORS), borderColor: '#090E1D', borderWidth: 3 },
+      { data: values, backgroundColor: colors || Object.values(COLORS), borderColor: '#111826', borderWidth: 3 },
     ],
   };
   const options = {

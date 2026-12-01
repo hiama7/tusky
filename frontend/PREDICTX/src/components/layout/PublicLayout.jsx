@@ -125,6 +125,38 @@ function Navbar() {
   );
 }
 
+/** Phone only: a slim bar that offers the free account once the visitor has scrolled past the top. */
+function MobileCtaBar() {
+  const [show, setShow] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 480);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  if (pathname === '/login' || pathname === '/register') return null;
+  return (
+    <div
+      className={cx(
+        'fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink px-4 pt-3 transition-transform duration-300 lg:hidden',
+        show ? 'translate-y-0' : 'invisible translate-y-full',
+      )}
+      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+    >
+      <div className="mx-auto flex max-w-md items-center gap-3">
+        <p className="min-w-0 flex-1 text-xs leading-4 text-muted">
+          <b className="block text-sm text-white">Your first prediction is free</b>
+          Create a free account
+        </p>
+        <Link to="/register" className="btn-primary">
+          Start free
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function Footer() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -180,20 +212,22 @@ function Footer() {
             </ul>
           )}
         </div>
-        {cols.map((c) => (
-          <div key={c.title}>
-            <p className="text-sm font-semibold">{c.title}</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              {c.links.map(([label, to]) => (
-                <li key={label}>
-                  <button onClick={() => navigate(to)} className="text-muted transition-colors hover:text-white">
-                    {label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <div className="col-span-full grid grid-cols-3 gap-4 md:contents">
+          {cols.map((c) => (
+            <div key={c.title}>
+              <p className="text-sm font-semibold">{c.title}</p>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                {c.links.map(([label, to]) => (
+                  <li key={label}>
+                    <button onClick={() => navigate(to)} className="text-muted transition-colors hover:text-white">
+                      {label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="glass flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
@@ -228,8 +262,9 @@ export default function PublicLayout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  const { user } = useAuth();
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
+    <div className={cx('relative min-h-screen overflow-x-hidden', !user && 'pb-20 lg:pb-0')}>
       <ScrollProgress />
       <PointerGlow />
       <Navbar />
@@ -245,6 +280,7 @@ export default function PublicLayout() {
         </Suspense>
       </main>
       <Footer />
+      {!user && <MobileCtaBar />}
     </div>
   );
 }

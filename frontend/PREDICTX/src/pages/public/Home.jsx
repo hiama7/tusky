@@ -98,8 +98,8 @@ function CountdownRing({ progress }) {
     >
       <defs>
         <linearGradient id="ring-fill" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#39FF14" stopOpacity=".35" />
-          <stop offset="1" stopColor="#39FF14" />
+          <stop offset="0" stopColor="#34D399" stopOpacity=".35" />
+          <stop offset="1" stopColor="#34D399" />
         </linearGradient>
       </defs>
       <path d={arc} fill="none" stroke="#FFFFFF" strokeOpacity=".08" strokeWidth="6" strokeLinecap="round" />
@@ -113,8 +113,8 @@ function CountdownRing({ progress }) {
         strokeDasharray={`${Math.max(t * 100, 0.5)} 100`}
         className="transition-[stroke-dasharray] duration-1000"
       />
-      <circle cx={dot.x} cy={dot.y} r="9" fill="#39FF14" opacity=".18" className="animate-pulse" />
-      <circle cx={dot.x} cy={dot.y} r="5" fill="#39FF14" />
+      <circle cx={dot.x} cy={dot.y} r="9" fill="#34D399" opacity=".18" className="animate-pulse" />
+      <circle cx={dot.x} cy={dot.y} r="5" fill="#34D399" />
     </svg>
   );
 }
@@ -309,10 +309,7 @@ function NextMatch({ match, total, competitions, orbit = [], tilt, loading, erro
           </div>
         )}
         {match && (
-          <Link
-            to={`/user/match/${match.id}`}
-            className={`glass ring-gradient block p-6 shadow-2xl animate-float ${cardPos}`}
-          >
+          <Link to={`/user/match/${match.id}`} className={`glass ring-gradient block p-6 shadow-2xl ${cardPos}`}>
             <div className="flex items-center justify-between gap-3">
               <span className="badge-green">Next match</span>
               <span className="truncate text-xs text-muted">{match.tournament}</span>
@@ -331,6 +328,17 @@ function NextMatch({ match, total, competitions, orbit = [], tilt, loading, erro
                 ),
               )}
             </div>
+            {!match.unlocked && (
+              <div className="mt-5" aria-hidden="true">
+                <div className="flex items-center justify-between text-[11px] text-muted">
+                  <span>Win probabilities</span>
+                  <span className="flex items-center gap-1">
+                    <Lock className="h-3 w-3" /> Locked
+                  </span>
+                </div>
+                <div className="locked-bar mt-2 h-2 rounded-full" />
+              </div>
+            )}
             <p className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-muted">
               <span>
                 {fmtDate(match.date, { day: 'numeric', month: 'short' })} · {fmtTime(match.date)}
@@ -368,7 +376,7 @@ function NextMatch({ match, total, competitions, orbit = [], tilt, loading, erro
         )}
 
         {total > 0 && (
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:contents">
+          <div className="mt-3 hidden grid-cols-2 gap-3 sm:contents">
             <StatTile
               to={user ? '/user/matches' : '/sports'}
               icon={CalendarCheck}
@@ -397,16 +405,16 @@ function NextMatch({ match, total, competitions, orbit = [], tilt, loading, erro
 function Hero({ next, total, competitions, orbit, ...status }) {
   const tilt = useTilt();
   return (
-    <section className="relative isolate overflow-hidden pt-32 pb-16 md:pt-40 md:pb-20">
+    <section className="relative isolate overflow-hidden pt-24 pb-10 md:pt-40 md:pb-20">
       {/* animated background */}
       <StadiumArt className="absolute inset-x-0 -bottom-10 -z-10 h-48 w-full opacity-40" />
 
-      <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 md:px-6 lg:grid-cols-2">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 md:px-6 lg:grid-cols-2 lg:gap-14">
         <div className="page-enter">
           <span className="badge-glow ring-gradient !px-3 !py-1">
             <Sparkles className="h-3 w-3" /> Sports analytics from past results
           </span>
-          <h1 className="mt-5 text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-[2.5rem] font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
             <span className="text-gradient">Predict Smarter.</span>
             <br />
             Analyze Better.
@@ -417,7 +425,7 @@ function Hero({ next, total, competitions, orbit, ...status }) {
             Win probabilities from a model trained on past results, with recent form and head-to-head records for each
             match.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
             <Link to="/user/predictions" className="btn-primary btn-lg group">
               Explore Predictions <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
@@ -425,7 +433,7 @@ function Hero({ next, total, competitions, orbit, ...status }) {
               Start Free Trial
             </Link>
           </div>
-          <div className="mt-8 flex flex-wrap items-center gap-6 text-xs text-muted">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-green" /> First prediction free
             </span>
@@ -450,8 +458,8 @@ const STEPS = [
 
 function Section({ id, eyebrow, title, sub, children, action }) {
   return (
-    <section id={id} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 md:px-6 md:py-20">
-      <Reveal className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 md:px-6 md:py-20">
+      <Reveal className="mb-6 flex flex-col gap-4 md:mb-10 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="eyebrow">{eyebrow}</p>
           <h2 className="section-title mt-2">{title}</h2>
@@ -485,6 +493,7 @@ export default function Home({ scrollTo }) {
   const total = page?.pagination?.total ?? matches.length;
   const picked = matches.filter((m) => m.featured);
   const shown = (picked.length ? picked : matches).slice(0, 6);
+  const carousel = !loading && !error && shown.length > 0;
   const competitions = new Set(matches.map((m) => m.tournament)).size;
   const stats = matches.length
     ? [
@@ -558,7 +567,7 @@ export default function Home({ scrollTo }) {
           </Link>
         }
       >
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={carousel ? 'carousel' : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'}>
           {loading ? (
             <CardSkeleton count={6} className="h-72" />
           ) : error ? (
@@ -566,7 +575,11 @@ export default function Home({ scrollTo }) {
               <EmptyState title="Couldn’t load matches" text={error.message} />
             </div>
           ) : shown.length ? (
-            shown.map((m) => <MatchCard key={m.id} match={m} />)
+            shown.map((m) => (
+              <div key={m.id} className="carousel-item">
+                <MatchCard match={m} />
+              </div>
+            ))
           ) : (
             <div className="sm:col-span-2 lg:col-span-3">
               <EmptyState
