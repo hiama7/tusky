@@ -26,7 +26,25 @@ const cache = new Map(); // code → { expires, value: Promise }
 export const clearStandingsCache = () => cache.clear();
 
 // words that clubs' names carry in one source but not another
-const NOISE = new Set(['fc', 'cf', 'afc', 'sc', 'sv', 'ac', 'as', 'rc', 'cd', 'ud', 'ssc', 'us', 'ss', 'club', 'de', 'calcio', 'estac']);
+const NOISE = new Set([
+  'fc',
+  'cf',
+  'afc',
+  'sc',
+  'sv',
+  'ac',
+  'as',
+  'rc',
+  'cd',
+  'ud',
+  'ssc',
+  'us',
+  'ss',
+  'club',
+  'de',
+  'calcio',
+  'estac',
+]);
 // clubs whose names differ by more than those words
 const ALIASES = { rennes: 'stade rennais' };
 
@@ -90,7 +108,8 @@ function cached(code) {
 }
 
 /** The provider's code for a competition, if it is one of the free plan's football ones. */
-export const competitionCode = (sport, tournament) => (sport === 'football' ? CODES[String(tournament).trim().toLowerCase()] : undefined);
+export const competitionCode = (sport, tournament) =>
+  sport === 'football' ? CODES[String(tournament).trim().toLowerCase()] : undefined;
 
 /** Table for a match's competition, with the two playing teams marked. */
 export async function standingsFor({ sport, tournament, teamA, teamB }) {

@@ -8,7 +8,13 @@ import { prisma } from '../config/database.js';
 import { isStrongPick, STRONG_PICK } from './strongPickService.js';
 
 const OUTCOMES = ['TEAM_A', 'DRAW', 'TEAM_B'];
-const BANDS = [[0, 40, 'under 40%'], [40, 50, '40–50%'], [50, 60, '50–60%'], [60, 70, '60–70%'], [70, 101, '70% and over']];
+const BANDS = [
+  [0, 40, 'under 40%'],
+  [40, 50, '40–50%'],
+  [50, 60, '50–60%'],
+  [60, 70, '60–70%'],
+  [70, 101, '70% and over'],
+];
 
 export function outcomeOf(result, match) {
   if (result.isDraw) return 'DRAW';
@@ -18,9 +24,10 @@ export function outcomeOf(result, match) {
 
 /** The snapshot that was live at kick-off, or null if nothing was published in time. */
 export function versionAtStart(versions, startsAt) {
-  return versions
-    .filter((v) => new Date(v.publishedAt) < new Date(startsAt))
-    .sort((a, b) => b.version - a.version)[0] || null;
+  return (
+    versions.filter((v) => new Date(v.publishedAt) < new Date(startsAt)).sort((a, b) => b.version - a.version)[0] ||
+    null
+  );
 }
 
 /** rows: [{ probA, probDraw, probB, predicted, actual }] with probabilities in percent. */
@@ -28,18 +35,28 @@ export function summarise(rows) {
   if (!rows.length) return { matches: 0, correct: 0, accuracy: null, homeBaseline: null, brier: null, calibration: [] };
   const share = (n) => Math.round((n / rows.length) * 1000) / 10;
   const correct = rows.filter((r) => r.predicted === r.actual).length;
-  const brier = rows.reduce((total, r) => total + OUTCOMES.reduce((s, o) => {
-    const p = ({ TEAM_A: r.probA, DRAW: r.probDraw ?? 0, TEAM_B: r.probB }[o]) / 100;
-    return s + (p - (r.actual === o ? 1 : 0)) ** 2;
-  }, 0), 0) / rows.length;
+  const brier =
+    rows.reduce(
+      (total, r) =>
+        total +
+        OUTCOMES.reduce((s, o) => {
+          const p = { TEAM_A: r.probA, DRAW: r.probDraw ?? 0, TEAM_B: r.probB }[o] / 100;
+          return s + (p - (r.actual === o ? 1 : 0)) ** 2;
+        }, 0),
+      0,
+    ) / rows.length;
   const calibration = BANDS.map(([low, high, label]) => {
-    const inBand = rows.map((r) => ({ top: Math.max(r.probA, r.probB, r.probDraw ?? 0), hit: r.predicted === r.actual })).filter((r) => r.top >= low && r.top < high);
-    return inBand.length ? {
-      band: label,
-      matches: inBand.length,
-      predicted: Math.round(inBand.reduce((s, r) => s + r.top, 0) / inBand.length),
-      happened: Math.round((inBand.filter((r) => r.hit).length / inBand.length) * 100),
-    } : null;
+    const inBand = rows
+      .map((r) => ({ top: Math.max(r.probA, r.probB, r.probDraw ?? 0), hit: r.predicted === r.actual }))
+      .filter((r) => r.top >= low && r.top < high);
+    return inBand.length
+      ? {
+          band: label,
+          matches: inBand.length,
+          predicted: Math.round(inBand.reduce((s, r) => s + r.top, 0) / inBand.length),
+          happened: Math.round((inBand.filter((r) => r.hit).length / inBand.length) * 100),
+        }
+      : null;
   }).filter(Boolean);
   return {
     matches: rows.length,
@@ -60,7 +77,14 @@ export async function trackRecord({ sport, limit = 50 } = {}) {
       prediction: { versions: { some: {} } },
       ...(sport ? { sport: { slug: sport } } : {}),
     },
-    include: { sport: true, tournament: true, teamA: true, teamB: true, result: true, prediction: { include: { versions: true } } },
+    include: {
+      sport: true,
+      tournament: true,
+      teamA: true,
+      teamB: true,
+      result: true,
+      prediction: { include: { versions: true } },
+    },
     orderBy: { startsAt: 'desc' },
   });
 

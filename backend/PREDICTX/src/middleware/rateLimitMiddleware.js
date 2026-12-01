@@ -36,13 +36,32 @@ export const accountLimiter = limiter({
   windowMs: 60 * 60_000,
   limit: 50,
   message: 'Too many failed attempts for this account. Try again in an hour or reset your password.',
-  key: (req) => String(req.body?.email || '').trim().toLowerCase(),
+  key: (req) =>
+    String(req.body?.email || '')
+      .trim()
+      .toLowerCase(),
   skipSuccessfulRequests: true,
 });
 
 /** Changing a password asks for the current one, so guesses are limited here too. */
-export const passwordChangeLimiter = limiter({ windowMs: 15 * 60_000, limit: 10, message: 'Too many attempts. Try again in 15 minutes.' });
+export const passwordChangeLimiter = limiter({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  message: 'Too many attempts. Try again in 15 minutes.',
+});
 
-export const registerLimiter = limiter({ windowMs: 60 * 60_000, limit: 10, message: 'Too many accounts created from this network. Try again later.' });
-export const passwordResetLimiter = limiter({ windowMs: 60 * 60_000, limit: 5, message: 'Too many password reset requests. Try again later.' });
-export const paymentLimiter = limiter({ windowMs: 60_000, limit: 20, message: 'Too many payment requests. Please wait a moment.' });
+export const registerLimiter = limiter({
+  windowMs: 60 * 60_000,
+  limit: 10,
+  message: 'Too many accounts created from this network. Try again later.',
+});
+export const passwordResetLimiter = limiter({
+  windowMs: 60 * 60_000,
+  limit: 5,
+  message: 'Too many password reset requests. Try again later.',
+});
+export const paymentLimiter = limiter({
+  windowMs: 60_000,
+  limit: 20,
+  message: 'Too many payment requests. Please wait a moment.',
+});

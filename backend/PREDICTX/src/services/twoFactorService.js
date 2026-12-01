@@ -11,12 +11,16 @@ import { matchingStep, newSecret, otpauthUrl, seal, unseal } from '../utils/totp
 
 const RECOVERY_CODES = 8;
 
-const normalise = (code) => String(code || '').replace(/[\s-]/g, '').toLowerCase();
+const normalise = (code) =>
+  String(code || '')
+    .replace(/[\s-]/g, '')
+    .toLowerCase();
 const fieldError = (field, message) => ApiError.validation([{ field, message }], message);
 const load = (userId) => prisma.user.findUnique({ where: { id: userId } });
 
 async function requirePassword(user, password) {
-  if (!(await bcrypt.compare(String(password || ''), user.passwordHash))) throw fieldError('password', 'Password is incorrect');
+  if (!(await bcrypt.compare(String(password || ''), user.passwordHash)))
+    throw fieldError('password', 'Password is incorrect');
 }
 
 /** Accepts an app code (each usable once) or an unused recovery code. */
@@ -74,9 +78,13 @@ export async function enable(userId, code) {
   if (user.totpEnabledAt) throw ApiError.conflict('Two-factor sign-in is already on.');
   if (!user.totpSecret) throw ApiError.badRequest('Start the setup first.');
   const step = matchingStep(unseal(user.totpSecret), normalise(code));
-  if (step === null) throw fieldError('code', 'That code is not valid. Check your phone’s clock and try the newest code.');
+  if (step === null)
+    throw fieldError('code', 'That code is not valid. Check your phone’s clock and try the newest code.');
   const codes = Array.from({ length: RECOVERY_CODES }, () => crypto.randomBytes(5).toString('hex'));
-  await prisma.user.update({ where: { id: userId }, data: { totpEnabledAt: new Date(), totpLastStep: step, totpRecovery: codes.map(sha256) } });
+  await prisma.user.update({
+    where: { id: userId },
+    data: { totpEnabledAt: new Date(), totpLastStep: step, totpRecovery: codes.map(sha256) },
+  });
   return { recoveryCodes: codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`) };
 }
 
@@ -85,5 +93,8 @@ export async function disable(userId, password, code) {
   await requirePassword(user, password);
   if (!user.totpEnabledAt) throw ApiError.badRequest('Two-factor sign-in is not on.');
   if (!(await consumeCode(user, code))) throw fieldError('code', 'That code is not valid');
-  await prisma.user.update({ where: { id: userId }, data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecovery: Prisma.DbNull } });
+  await prisma.user.update({
+    where: { id: userId },
+    data: { totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecovery: Prisma.DbNull },
+  });
 }

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { strongPick, testedRecord } from '../src/services/strongPickService.js';
 import { api, auth, loginAs, makeMatch, makeUser } from './helpers.js';
 
-const report = { cutoff: '2025-07-01', to: '2026-11-23', strong_picks: { threshold: 0.7, matches: 142, share: 0.0627, observed: 0.8169, ci95: [0.75, 0.88] } };
+const report = {
+  cutoff: '2025-07-01',
+  to: '2026-11-23',
+  strong_picks: { threshold: 0.7, matches: 142, share: 0.0627, observed: 0.8169, ci95: [0.75, 0.88] },
+};
 const prediction = { probA: 72, probDraw: 17, probB: 11, source: 'MODEL', isDemo: false };
 
 describe('strong picks', () => {

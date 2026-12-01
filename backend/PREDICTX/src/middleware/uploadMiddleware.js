@@ -27,7 +27,10 @@ export function imageUpload(field, folder) {
       if (!req.file) return next();
       const type = await fileTypeFromBuffer(req.file.buffer);
       if (!type || !ALLOWED[type.mime]) {
-        throw ApiError.validation([{ field, message: 'Only JPEG, PNG or WebP images are allowed' }], 'Invalid file type');
+        throw ApiError.validation(
+          [{ field, message: 'Only JPEG, PNG or WebP images are allowed' }],
+          'Invalid file type',
+        );
       }
       const dir = path.join(UPLOAD_ROOT, folder);
       await fs.mkdir(dir, { recursive: true });

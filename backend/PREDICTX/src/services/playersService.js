@@ -37,7 +37,9 @@ function cached(path) {
 export function ageOn(dateOfBirth, now = new Date()) {
   const born = new Date(dateOfBirth || '');
   if (Number.isNaN(born.getTime())) return null;
-  const beforeBirthday = now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate());
+  const beforeBirthday =
+    now.getUTCMonth() < born.getUTCMonth() ||
+    (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate());
   return now.getUTCFullYear() - born.getUTCFullYear() - (beforeBirthday ? 1 : 0);
 }
 
@@ -64,7 +66,10 @@ function squadWithFigures(team, scorers) {
   // a scorer missing from the squad list (a late signing, say) still belongs here
   const known = new Set(players.map((p) => p.id));
   for (const [id, s] of listed) if (!known.has(id)) players.push(player(s.player, s));
-  return players.sort((a, b) => (b.goals ?? -1) - (a.goals ?? -1) || (b.assists ?? -1) - (a.assists ?? -1) || a.name.localeCompare(b.name));
+  return players.sort(
+    (a, b) =>
+      (b.goals ?? -1) - (a.goals ?? -1) || (b.assists ?? -1) - (a.assists ?? -1) || a.name.localeCompare(b.name),
+  );
 }
 
 export async function playersFor({ sport, tournament, teamA, teamB }) {
@@ -74,7 +79,10 @@ export async function playersFor({ sport, tournament, teamA, teamB }) {
   if (!squads?.teams?.length) return { available: false };
 
   const rows = squads.teams.map((t) => ({ names: [t.shortName, t.name].filter(Boolean) }));
-  const teams = [['A', teamA], ['B', teamB]].flatMap(([side, name]) => {
+  const teams = [
+    ['A', teamA],
+    ['B', teamB],
+  ].flatMap(([side, name]) => {
     const team = squads.teams[findTeam(rows, name)];
     return team ? [{ side, name, players: squadWithFigures(team, top?.scorers || []) }] : [];
   });

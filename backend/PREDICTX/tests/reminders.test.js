@@ -6,9 +6,21 @@ async function owner({ inHours }) {
   await prisma.match.update({ where: { id: m.id }, data: { startsAt: new Date(Date.now() + inHours * 3600_000) } });
   const user = await makeUser();
   const { token } = await loginAs(user);
-  const txn = await prisma.transaction.create({ data: { transactionReference: `R-${m.id}-${user.id}`, userId: user.id, transactionType: 'PREDICTION', amount: '49.00', matchId: m.id, paymentStatus: 'CAPTURED' } });
+  const txn = await prisma.transaction.create({
+    data: {
+      transactionReference: `R-${m.id}-${user.id}`,
+      userId: user.id,
+      transactionType: 'PREDICTION',
+      amount: '49.00',
+      matchId: m.id,
+      paymentStatus: 'CAPTURED',
+    },
+  });
   await prisma.purchase.create({ data: { userId: user.id, matchId: m.id, transactionId: txn.id, amount: '49.00' } });
-  const reminders = async () => (await api().get('/api/notifications').set(auth(token))).body.data.items.filter((n) => n.title.startsWith('Starts soon'));
+  const reminders = async () =>
+    (await api().get('/api/notifications').set(auth(token))).body.data.items.filter((n) =>
+      n.title.startsWith('Starts soon'),
+    );
   return { reminders };
 }
 

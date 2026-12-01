@@ -17,10 +17,19 @@ const phone = z
   .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'));
 export const id = z.coerce.number().int().positive();
 export const idParam = z.object({ id });
-const bool = z.union([z.boolean(), z.enum(['true', 'false', '1', '0'])]).transform((v) => v === true || v === 'true' || v === '1');
-const money = z.coerce.number().positive('Must be greater than zero').max(99999).multipleOf(0.01, 'At most 2 decimal places');
+const bool = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform((v) => v === true || v === 'true' || v === '1');
+const money = z.coerce
+  .number()
+  .positive('Must be greater than zero')
+  .max(99999)
+  .multipleOf(0.01, 'At most 2 decimal places');
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour like #386BFF');
-const pagination = { page: z.coerce.number().int().min(1).optional(), limit: z.coerce.number().int().min(1).max(100).optional() };
+const pagination = {
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+};
 
 // ----------------------------------------------------------------------------- auth
 export const auth = {
@@ -34,17 +43,31 @@ export const auth = {
     })
     .refine((d) => d.password === d.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' }),
   login: z.object({ email, password: z.string().min(1, 'Password is required').max(200) }),
-  adminLogin: z.object({ email, password: z.string().min(1, 'Password is required').max(200), code: trimmed(20).optional() }),
+  adminLogin: z.object({
+    email,
+    password: z.string().min(1, 'Password is required').max(200),
+    code: trimmed(20).optional(),
+  }),
   twoFactorSetup: z.object({ password: z.string().min(1, 'Enter your password').max(200) }),
   twoFactorEnable: z.object({ code: trimmed(20).min(6, 'Enter the 6-digit code') }),
-  twoFactorDisable: z.object({ password: z.string().min(1, 'Enter your password').max(200), code: trimmed(20).min(6, 'Enter a code') }),
+  twoFactorDisable: z.object({
+    password: z.string().min(1, 'Enter your password').max(200),
+    code: trimmed(20).min(6, 'Enter a code'),
+  }),
   forgot: z.object({ email }),
   reset: z
     .object({ token: z.string().min(20).max(200), password, confirmPassword: z.string() })
     .refine((d) => d.password === d.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' }),
   changePassword: z
-    .object({ currentPassword: z.string().min(1, 'Enter your current password'), newPassword: password, confirmPassword: z.string() })
-    .refine((d) => d.newPassword === d.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' }),
+    .object({
+      currentPassword: z.string().min(1, 'Enter your current password'),
+      newPassword: password,
+      confirmPassword: z.string(),
+    })
+    .refine((d) => d.newPassword === d.confirmPassword, {
+      path: ['confirmPassword'],
+      message: 'Passwords do not match',
+    }),
   profile: z.object({ fullName: trimmed(120).min(3).optional(), email: email.optional(), phone: phone.optional() }),
 };
 
@@ -144,7 +167,10 @@ export const matchBody = z
     featured: bool.optional(),
     removeImage: bool.optional(),
   })
-  .refine((d) => d.tournamentId || d.tournamentName, { path: ['tournamentName'], message: 'Choose or enter a tournament' })
+  .refine((d) => d.tournamentId || d.tournamentName, {
+    path: ['tournamentName'],
+    message: 'Choose or enter a tournament',
+  })
   .refine((d) => d.teamAId || d.teamAName, { path: ['teamAName'], message: 'Choose or enter Team A' })
   .refine((d) => d.teamBId || d.teamBName, { path: ['teamBName'], message: 'Choose or enter Team B' });
 
@@ -155,17 +181,19 @@ export const matchPatch = z.object({
   predictionPrice: money.optional(),
 });
 
-export const matchResult = z
-  .object({
-    outcome: z.enum(['TEAM_A', 'TEAM_B', 'DRAW']),
-    scoreSummary: trimmed(120).optional().nullable(),
-    resultDescription: trimmed(255).min(3),
-    completedAt: z.coerce.date().optional(),
-    verified: z.boolean().default(true),
-  });
+export const matchResult = z.object({
+  outcome: z.enum(['TEAM_A', 'TEAM_B', 'DRAW']),
+  scoreSummary: trimmed(120).optional().nullable(),
+  resultDescription: trimmed(255).min(3),
+  completedAt: z.coerce.date().optional(),
+  verified: z.boolean().default(true),
+});
 
 const strList = (n, len = 200) => z.array(trimmed(len).min(1)).max(n).default([]);
-const formList = z.array(z.enum(['W', 'L', 'D'])).max(10).default([]);
+const formList = z
+  .array(z.enum(['W', 'L', 'D']))
+  .max(10)
+  .default([]);
 const prob = z.coerce.number().min(0).max(100).multipleOf(0.01);
 
 export const predictionBody = z.object({
@@ -177,14 +205,30 @@ export const predictionBody = z.object({
   predictedOutcome: z.enum(['TEAM_A', 'TEAM_B', 'DRAW']).optional(),
   confidenceLevel: z.enum(['LOW', 'MEDIUM', 'HIGH']),
   summary: trimmed(5000).min(20, 'Write at least 20 characters of analysis'),
-  teamA: z.object({ strengths: strList(10), weaknesses: strList(10), form: formList }).default({ strengths: [], weaknesses: [], form: [] }),
-  teamB: z.object({ strengths: strList(10), weaknesses: strList(10), form: formList }).default({ strengths: [], weaknesses: [], form: [] }),
+  teamA: z
+    .object({ strengths: strList(10), weaknesses: strList(10), form: formList })
+    .default({ strengths: [], weaknesses: [], form: [] }),
+  teamB: z
+    .object({ strengths: strList(10), weaknesses: strList(10), form: formList })
+    .default({ strengths: [], weaknesses: [], form: [] }),
   players: z
-    .array(z.object({ name: trimmed(80).min(1), team: z.enum(['A', 'B']), stat: trimmed(120).default(''), rating: z.coerce.number().int().min(0).max(100) }))
+    .array(
+      z.object({
+        name: trimmed(80).min(1),
+        team: z.enum(['A', 'B']),
+        stat: trimmed(120).default(''),
+        rating: z.coerce.number().int().min(0).max(100),
+      }),
+    )
     .max(20)
     .default([]),
   headToHead: z
-    .object({ played: z.coerce.number().int().min(0), aWins: z.coerce.number().int().min(0), bWins: z.coerce.number().int().min(0), draws: z.coerce.number().int().min(0) })
+    .object({
+      played: z.coerce.number().int().min(0),
+      aWins: z.coerce.number().int().min(0),
+      bWins: z.coerce.number().int().min(0),
+      draws: z.coerce.number().int().min(0),
+    })
     .refine((h) => h.aWins + h.bWins + h.draws <= h.played, 'Wins + draws cannot exceed matches played')
     .default({ played: 0, aWins: 0, bWins: 0, draws: 0 }),
   keyFactors: strList(10, 300),
@@ -199,7 +243,15 @@ export const newsBody = z.object({
   title: trimmed(200).min(10, 'Title should be at least 10 characters'),
   description: trimmed(500).min(20, 'Summary should be at least 20 characters'),
   content: z.string().trim().min(40, 'Article body should be at least 40 characters').max(50000),
-  category: z.enum(['Cricket', 'Football', 'Basketball', 'Tennis', 'Transfer News', 'Tournament News', 'Player Updates']),
+  category: z.enum([
+    'Cricket',
+    'Football',
+    'Basketball',
+    'Tennis',
+    'Transfer News',
+    'Tournament News',
+    'Player Updates',
+  ]),
   status: z.enum(['DRAFT', 'PUBLISHED', 'UNPUBLISHED']).default('DRAFT'),
   publishedAt: z.coerce.date().optional().nullable(),
   featured: bool.optional(),
@@ -208,7 +260,9 @@ export const newsBody = z.object({
 });
 
 export const planBody = z.object({
-  code: trimmed(40).regex(/^[a-z0-9-]+$/, 'Lowercase letters, numbers and dashes only').min(2),
+  code: trimmed(40)
+    .regex(/^[a-z0-9-]+$/, 'Lowercase letters, numbers and dashes only')
+    .min(2),
   planName: trimmed(80).min(2),
   description: trimmed(255).optional().nullable(),
   price: money,
@@ -221,9 +275,14 @@ export const planBody = z.object({
   status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
 });
 
-export const mlSyncBody = z.object({ publish: z.boolean().default(false), days: z.coerce.number().int().min(1).max(60).optional() });
+export const mlSyncBody = z.object({
+  publish: z.boolean().default(false),
+  days: z.coerce.number().int().min(1).max(60).optional(),
+});
 export const aiGenerate = z.object({ force: z.boolean().default(false) });
 export const aiApprove = z.object({ analysisId: z.number().int().positive() });
 export const userStatus = z.object({ status: z.enum(['ACTIVE', 'BLOCKED']) });
 export const refundBody = z.object({ amount: money.optional(), reason: trimmed(255).min(3, 'Give a short reason') });
-export const analyticsQuery = z.object({ range: z.enum(['today', '7d', '30d', '90d', '12w', '12m', '5y']).default('30d') });
+export const analyticsQuery = z.object({
+  range: z.enum(['today', '7d', '30d', '90d', '12w', '12m', '5y']).default('30d'),
+});

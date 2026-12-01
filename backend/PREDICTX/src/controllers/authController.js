@@ -32,7 +32,11 @@ export async function updateProfile(req, res) {
 
 export async function changePassword(req, res) {
   const { currentPassword, newPassword } = req.valid.body;
-  ok(res, await auth.changePassword(req.user.id, currentPassword, newPassword, req, res), 'Password changed. Other devices have been signed out.');
+  ok(
+    res,
+    await auth.changePassword(req.user.id, currentPassword, newPassword, req, res),
+    'Password changed. Other devices have been signed out.',
+  );
 }
 
 export async function forgotPassword(req, res) {
@@ -82,11 +86,18 @@ export async function twoFactorEnable(req, res) {
 
 export async function twoFactorDisable(req, res) {
   await twoFactor.disable(req.admin.id, req.valid.body.password, req.valid.body.code);
-  await adminLog(req, 'TWO_FACTOR_OFF', 'Turned off two-factor sign-in', { entityType: 'user', entityId: req.admin.id });
+  await adminLog(req, 'TWO_FACTOR_OFF', 'Turned off two-factor sign-in', {
+    entityType: 'user',
+    entityId: req.admin.id,
+  });
   ok(res, {}, 'Two-factor sign-in is off');
 }
 
 export async function adminChangePassword(req, res) {
   const { currentPassword, newPassword } = req.valid.body;
-  ok(res, await auth.changePassword(req.admin.id, currentPassword, newPassword, req, res, 'admin'), 'Password changed. Other sessions have been signed out.');
+  ok(
+    res,
+    await auth.changePassword(req.admin.id, currentPassword, newPassword, req, res, 'admin'),
+    'Password changed. Other sessions have been signed out.',
+  );
 }

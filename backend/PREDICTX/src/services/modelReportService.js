@@ -14,7 +14,8 @@ function read(path, base) {
   }
 }
 
-const metrics = (m) => (m ? { matches: m.n, accuracy: m.accuracy, logLoss: m.log_loss, rps: m.rps, brier: m.brier } : null);
+const metrics = (m) =>
+  m ? { matches: m.n, accuracy: m.accuracy, logLoss: m.log_loss, rps: m.rps, brier: m.brier } : null;
 
 export function modelReports(base = ARTIFACTS) {
   const f = read('football/report.json', base);

@@ -13,7 +13,6 @@ import Login from './pages/public/Login';
 import Register from './pages/public/Register';
 import NotFound from './pages/public/NotFound';
 
-
 const News = lazy(() => import('./pages/public/News'));
 const ResetPassword = lazy(() => import('./pages/public/ResetPassword'));
 const Policy = lazy(() => import('./pages/public/Policy'));
@@ -44,63 +43,69 @@ const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminModel = lazy(() => import('./pages/admin/AdminModel'));
 
 // Admin pages are lazy-loaded so regular visitors don't download them.
-const Loading = () => <div className="flex min-h-screen items-center justify-center"><span className="spinner" /></div>;
+const Loading = () => (
+  <div className="flex min-h-screen items-center justify-center">
+    <span className="spinner" />
+  </div>
+);
 
 export default function App() {
   return (
     <Suspense fallback={<Loading />}>
-    <Routes>
-      {/* Public site */}
-      <Route element={<PublicLayout />}>
-        <Route index element={<Home />} />
-        <Route path="about" element={<Home scrollTo="about" />} />
-        <Route path="sports" element={<Sports />} />
-        <Route path="news" element={<News />} />
-        <Route path="pricing" element={<Pricing />} />
-        <Route path="track-record" element={<TrackRecord />} />
-        {['terms', 'privacy', 'refunds', 'disclaimer'].map((name) => <Route key={name} path={name} element={<Policy key={name} name={name} />} />)}
-        <Route path="*" element={<NotFound />} />
-      </Route>
-      <Route path="login" element={<Login />} />
-      <Route path="register" element={<Register />} />
-      <Route path="reset-password" element={<ResetPassword />} />
+      <Routes>
+        {/* Public site */}
+        <Route element={<PublicLayout />}>
+          <Route index element={<Home />} />
+          <Route path="about" element={<Home scrollTo="about" />} />
+          <Route path="sports" element={<Sports />} />
+          <Route path="news" element={<News />} />
+          <Route path="pricing" element={<Pricing />} />
+          <Route path="track-record" element={<TrackRecord />} />
+          {['terms', 'privacy', 'refunds', 'disclaimer'].map((name) => (
+            <Route key={name} path={name} element={<Policy key={name} name={name} />} />
+          ))}
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="reset-password" element={<ResetPassword />} />
 
-      {/* User area (login required) */}
-      <Route path="user" element={<UserLayout />}>
-        <Route index element={<Navigate to="dashboard" replace />} />
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="sports" element={<UserSports />} />
-        <Route path="matches" element={<Matches />} />
-        <Route path="predictions" element={<Predictions />} />
-        <Route path="results" element={<Results />} />
-        <Route path="match/:id" element={<MatchDetails />} />
-        <Route path="match-details" element={<Navigate to="/user/matches" replace />} />
-        <Route path="news" element={<UserNews />} />
-        <Route path="purchases" element={<Purchases />} />
-        <Route path="subscription" element={<Subscription />} />
-        <Route path="free-trial" element={<FreeTrial />} />
-        <Route path="wallet" element={<Wallet />} />
-        <Route path="transactions" element={<Transactions />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="settings" element={<Profile tab="settings" />} />
-      </Route>
+        {/* User area (login required) */}
+        <Route path="user" element={<UserLayout />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="sports" element={<UserSports />} />
+          <Route path="matches" element={<Matches />} />
+          <Route path="predictions" element={<Predictions />} />
+          <Route path="results" element={<Results />} />
+          <Route path="match/:id" element={<MatchDetails />} />
+          <Route path="match-details" element={<Navigate to="/user/matches" replace />} />
+          <Route path="news" element={<UserNews />} />
+          <Route path="purchases" element={<Purchases />} />
+          <Route path="subscription" element={<Subscription />} />
+          <Route path="free-trial" element={<FreeTrial />} />
+          <Route path="wallet" element={<Wallet />} />
+          <Route path="transactions" element={<Transactions />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="settings" element={<Profile tab="settings" />} />
+        </Route>
 
-      {/* Admin area (separate admin session) */}
-      <Route path="admin/login" element={<AdminLogin />} />
-      <Route path="admin" element={<AdminLayout />}>
-        <Route index element={<Navigate to="dashboard" replace />} />
-        <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="matches" element={<AdminMatches />} />
-        <Route path="predictions" element={<AdminPredictions />} />
-        <Route path="news" element={<AdminNews />} />
-        <Route path="subscriptions" element={<AdminSubscriptions />} />
-        <Route path="transactions" element={<AdminTransactions />} />
-        <Route path="analytics" element={<AdminAnalytics />} />
-        <Route path="model" element={<AdminModel />} />
-        <Route path="settings" element={<AdminSettings />} />
-      </Route>
-    </Routes>
+        {/* Admin area (separate admin session) */}
+        <Route path="admin/login" element={<AdminLogin />} />
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="matches" element={<AdminMatches />} />
+          <Route path="predictions" element={<AdminPredictions />} />
+          <Route path="news" element={<AdminNews />} />
+          <Route path="subscriptions" element={<AdminSubscriptions />} />
+          <Route path="transactions" element={<AdminTransactions />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="model" element={<AdminModel />} />
+          <Route path="settings" element={<AdminSettings />} />
+        </Route>
+      </Routes>
     </Suspense>
   );
 }

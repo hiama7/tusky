@@ -11,7 +11,10 @@ import { accessFor } from './predictionService.js';
 import * as S from './serializers.js';
 
 export async function trialStatus(userId) {
-  const trial = await prisma.freeTrial.findUnique({ where: { userId }, include: { match: { include: S.MATCH_INCLUDE } } });
+  const trial = await prisma.freeTrial.findUnique({
+    where: { userId },
+    include: { match: { include: S.MATCH_INCLUDE } },
+  });
   if (!trial) return { status: 'available', matchId: null, activatedAt: null, match: null };
   return {
     status: trial.trialStatus === 'USED' ? 'used' : 'revoked',
@@ -34,14 +37,21 @@ export async function activateTrial(user, matchId) {
         include: { prediction: true, teamA: true, teamB: true },
       });
       if (!match) throw ApiError.notFound('Match not found');
-      if (match.prediction?.publicationStatus !== 'PUBLISHED') throw ApiError.badRequest('This match has no published prediction yet.');
-      if (['COMPLETED', 'CANCELLED'].includes(match.status)) throw ApiError.badRequest('The free trial can only be used on upcoming matches.');
+      if (match.prediction?.publicationStatus !== 'PUBLISHED')
+        throw ApiError.badRequest('This match has no published prediction yet.');
+      if (['COMPLETED', 'CANCELLED'].includes(match.status))
+        throw ApiError.badRequest('The free trial can only be used on upcoming matches.');
       const existing = await accessFor(user.id, match, tx);
-      if (existing === 'purchase') throw ApiError.conflict('You already own this prediction — choose a locked match instead.');
+      if (existing === 'purchase')
+        throw ApiError.conflict('You already own this prediction — choose a locked match instead.');
 
       const trial = await tx.freeTrial.create({ data: { userId: user.id, matchId: match.id } });
       const name = `${match.teamA.name} vs ${match.teamB.name}`;
-      await notify(user.id, { title: 'Free trial activated', message: `${name} has been unlocked for free.`, type: 'SUCCESS' }, tx);
+      await notify(
+        user.id,
+        { title: 'Free trial activated', message: `${name} has been unlocked for free.`, type: 'SUCCESS' },
+        tx,
+      );
       await activity(user.id, 'trial', `Used free trial on ${name}`, tx);
       return { status: 'used', matchId: trial.matchId, activatedAt: trial.activatedAt };
     });

@@ -33,7 +33,10 @@ export async function accessMap(userId, matches, db = prisma) {
   if (!userId || !matches.length) return result;
   const ids = matches.map((m) => m.id);
   const [purchases, trial, subs] = await Promise.all([
-    db.purchase.findMany({ where: { userId, matchId: { in: ids }, purchaseStatus: 'ACTIVE' }, select: { matchId: true } }),
+    db.purchase.findMany({
+      where: { userId, matchId: { in: ids }, purchaseStatus: 'ACTIVE' },
+      select: { matchId: true },
+    }),
     db.freeTrial.findUnique({ where: { userId } }),
     activeSubscriptions(userId, db),
   ]);
@@ -62,11 +65,16 @@ export async function predictionForViewer(matchId, userId) {
   // Buyers/trial users keep access if an admin later unpublishes the prediction (it only stops new sales).
   // Drafts and subscription access never reveal unpublished content.
   const keepsAccess = (reason === 'purchase' || reason === 'trial') && match.prediction?.publishedAt;
-  if (!published && !keepsAccess) return { ...S.lockedPrediction(match, { available: false }), unlocked: Boolean(reason), unlockReason: reason };
+  if (!published && !keepsAccess)
+    return { ...S.lockedPrediction(match, { available: false }), unlocked: Boolean(reason), unlockReason: reason };
   if (!reason) return S.lockedPrediction(match, { available: true });
   // the strong-pick label would give the answer away, so only entitled viewers get it
   const full = S.prediction(match.prediction);
-  return { locked: false, unlockReason: reason, prediction: { ...full, strongPick: strongPick(full, match.sport.slug) } };
+  return {
+    locked: false,
+    unlockReason: reason,
+    prediction: { ...full, strongPick: strongPick(full, match.sport.slug) },
+  };
 }
 
 // ----------------------------------------------------------------------------- validation
@@ -75,26 +83,40 @@ export async function predictionForViewer(matchId, userId) {
  * Validates probabilities for the outcome format and returns normalised values.
  * TWO_WAY: A + B = 100 (no draw). THREE_WAY: A + B + Draw = 100.
  */
-export function validateProbabilities({ outcomeFormat, teamAProbability, teamBProbability, drawProbability, predictedOutcome }) {
+export function validateProbabilities({
+  outcomeFormat,
+  teamAProbability,
+  teamBProbability,
+  drawProbability,
+  predictedOutcome,
+}) {
   const a = toDecimal(teamAProbability);
   const b = toDecimal(teamBProbability);
   const errors = [];
-  for (const [field, v] of [['teamAProbability', a], ['teamBProbability', b]]) {
+  for (const [field, v] of [
+    ['teamAProbability', a],
+    ['teamBProbability', b],
+  ]) {
     if (v.lt(0) || v.gt(100)) errors.push({ field, message: 'Must be between 0 and 100' });
   }
   let d = null;
   if (outcomeFormat === 'THREE_WAY') {
     if (drawProbability === undefined || drawProbability === null || drawProbability === '') {
-      throw ApiError.validation([{ field: 'drawProbability', message: 'A draw probability is required for three-outcome matches' }], 'Invalid prediction probabilities');
+      throw ApiError.validation(
+        [{ field: 'drawProbability', message: 'A draw probability is required for three-outcome matches' }],
+        'Invalid prediction probabilities',
+      );
     }
     d = toDecimal(drawProbability);
     if (d.lt(0) || d.gt(100)) errors.push({ field: 'drawProbability', message: 'Must be between 0 and 100' });
-    if (!a.plus(b).plus(d).eq(100)) errors.push({ field: 'drawProbability', message: 'Team A + Team B + Draw must total exactly 100%' });
+    if (!a.plus(b).plus(d).eq(100))
+      errors.push({ field: 'drawProbability', message: 'Team A + Team B + Draw must total exactly 100%' });
   } else {
     if (drawProbability !== undefined && drawProbability !== null && !toDecimal(drawProbability).eq(0)) {
       errors.push({ field: 'drawProbability', message: 'Two-outcome predictions cannot have a draw probability' });
     }
-    if (!a.plus(b).eq(100)) errors.push({ field: 'teamBProbability', message: 'Team A + Team B must total exactly 100%' });
+    if (!a.plus(b).eq(100))
+      errors.push({ field: 'teamBProbability', message: 'Team A + Team B must total exactly 100%' });
   }
   if (predictedOutcome === 'DRAW' && outcomeFormat !== 'THREE_WAY') {
     errors.push({ field: 'predictedOutcome', message: 'A draw cannot be predicted for a two-outcome match' });
@@ -114,7 +136,13 @@ export function validateProbabilities({ outcomeFormat, teamAProbability, teamBPr
 export function snapshotOf(p, match) {
   return {
     ...S.prediction(p),
-    match: { id: match.id, startsAt: match.startsAt, teamAId: match.teamAId, teamBId: match.teamBId, sportId: match.sportId },
+    match: {
+      id: match.id,
+      startsAt: match.startsAt,
+      teamAId: match.teamAId,
+      teamBId: match.teamBId,
+      sportId: match.sportId,
+    },
     snapshotAt: new Date().toISOString(),
   };
 }
@@ -125,7 +153,18 @@ export async function publishInTx(db, predictionId, adminId) {
   validateProbabilities(p); // re-check stored values before going live
   const version = p.version + 1;
   const now = new Date();
-  const updated = await db.prediction.update({ where: { id: p.id }, data: { publicationStatus: 'PUBLISHED', version, publishedAt: now } });
-  await db.predictionVersion.create({ data: { predictionId: p.id, version, snapshot: snapshotOf(updated, p.match), publishedById: adminId, publishedAt: now } });
+  const updated = await db.prediction.update({
+    where: { id: p.id },
+    data: { publicationStatus: 'PUBLISHED', version, publishedAt: now },
+  });
+  await db.predictionVersion.create({
+    data: {
+      predictionId: p.id,
+      version,
+      snapshot: snapshotOf(updated, p.match),
+      publishedById: adminId,
+      publishedAt: now,
+    },
+  });
   return updated;
 }

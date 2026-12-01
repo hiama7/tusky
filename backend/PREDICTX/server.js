@@ -28,7 +28,10 @@ async function main() {
   const app = createApp();
   const server = app.listen(env.PORT, () => {
     logger.info(`PREDICTX API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
-    if (!env.razorpayEnabled) logger.warn('Razorpay keys are not set — online payments are disabled until RAZORPAY_KEY_ID/SECRET are configured.');
+    if (!env.razorpayEnabled)
+      logger.warn(
+        'Razorpay keys are not set — online payments are disabled until RAZORPAY_KEY_ID/SECRET are configured.',
+      );
   });
 
   // Optional automatic ML sync (never overlapping; a failure is logged and retried next time).

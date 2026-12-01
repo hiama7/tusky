@@ -11,8 +11,15 @@ export function slugify(text) {
 
 /** "Royal Lions" → "RL", "India" → "IND". */
 export function shortCode(name) {
-  const words = String(name).replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  const words = String(name)
+    .replace(/[^A-Za-z ]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
   if (!words.length) return 'TBD';
   if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  return words.map((w) => w[0]).join('').slice(0, 4).toUpperCase();
+  return words
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 4)
+    .toUpperCase();
 }

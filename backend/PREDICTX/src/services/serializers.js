@@ -12,7 +12,8 @@ export const MATCH_INCLUDE = {
   result: true,
 };
 
-const team = (t) => t && { id: t.id, name: t.name, short: t.shortName, color: t.color || '#386BFF', logo: t.logo, country: t.country };
+const team = (t) =>
+  t && { id: t.id, name: t.name, short: t.shortName, color: t.color || '#386BFF', logo: t.logo, country: t.country };
 
 export function user(u) {
   if (!u) return null;
@@ -68,7 +69,13 @@ export function match(m, access = undefined) {
     isDemo: m.isDemo,
     hasPrediction: m.prediction?.publicationStatus === 'PUBLISHED',
     result: m.result
-      ? { winningTeamId: m.result.winningTeamId, isDraw: m.result.isDraw, score: m.result.scoreSummary, description: m.result.resultDescription, completedAt: m.result.matchCompletedAt }
+      ? {
+          winningTeamId: m.result.winningTeamId,
+          isDraw: m.result.isDraw,
+          score: m.result.scoreSummary,
+          description: m.result.resultDescription,
+          completedAt: m.result.matchCompletedAt,
+        }
       : null,
     ...(access !== undefined ? { unlocked: Boolean(access), unlockReason: access } : {}),
   };
@@ -150,7 +157,14 @@ export function plan(p) {
     description: p.description,
     price: money(p.price),
     days: p.durationDays,
-    period: p.durationDays <= 7 ? 'week' : p.durationDays <= 31 ? 'month' : p.durationDays >= 360 ? 'year' : `${p.durationDays} days`,
+    period:
+      p.durationDays <= 7
+        ? 'week'
+        : p.durationDays <= 31
+          ? 'month'
+          : p.durationDays >= 360
+            ? 'year'
+            : `${p.durationDays} days`,
     features: p.features || [],
     allSports: p.allSports,
     sports: p.sports ? p.sports.map((s) => s.sport?.slug).filter(Boolean) : [],
@@ -167,16 +181,31 @@ export function subscription(s) {
     plan: s.plan ? plan(s.plan) : undefined,
     start: s.startDate,
     end: s.endDate,
-    status: expired ? 'Expired' : { ACTIVE: 'Active', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }[s.subscriptionStatus],
+    status: expired
+      ? 'Expired'
+      : { ACTIVE: 'Active', EXPIRED: 'Expired', CANCELLED: 'Cancelled' }[s.subscriptionStatus],
     upcoming: s.subscriptionStatus === 'ACTIVE' && new Date(s.startDate) > new Date(),
     cancelledAt: s.cancelledAt,
     createdAt: s.createdAt,
   };
 }
 
-const TXN_STATUS = { CREATED: 'Pending', CAPTURED: 'Success', FAILED: 'Failed', REFUNDED: 'Refunded', PARTIALLY_REFUNDED: 'Partially refunded' };
+const TXN_STATUS = {
+  CREATED: 'Pending',
+  CAPTURED: 'Success',
+  FAILED: 'Failed',
+  REFUNDED: 'Refunded',
+  PARTIALLY_REFUNDED: 'Partially refunded',
+};
 const TXN_TYPE = { PREDICTION: 'prediction', SUBSCRIPTION: 'subscription', WALLET_TOPUP: 'wallet' };
-const METHOD = { upi: 'UPI', card: 'Card', netbanking: 'Net Banking', wallet: 'Wallet (app)', emi: 'EMI', WALLET: 'TUSKY Wallet' };
+const METHOD = {
+  upi: 'UPI',
+  card: 'Card',
+  netbanking: 'Net Banking',
+  wallet: 'Wallet (app)',
+  emi: 'EMI',
+  WALLET: 'TUSKY Wallet',
+};
 
 export function transaction(t) {
   let item = 'Payment';
@@ -209,5 +238,12 @@ export function transaction(t) {
 }
 
 export function notification(n) {
-  return { id: n.id, title: n.title, body: n.message, type: n.notificationType.toLowerCase(), read: n.isRead, date: n.createdAt };
+  return {
+    id: n.id,
+    title: n.title,
+    body: n.message,
+    type: n.notificationType.toLowerCase(),
+    read: n.isRead,
+    date: n.createdAt,
+  };
 }

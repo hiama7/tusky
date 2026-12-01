@@ -3,14 +3,31 @@
 import { prisma } from '../config/database.js';
 
 // keep in step with frontend/PREDICTX/src/content/pages.js
-export const PUBLIC_PAGES = new Set(['/', '/sports', '/news', '/track-record', '/pricing', '/about', '/terms', '/privacy', '/refunds', '/disclaimer', '/register', '/login']);
+export const PUBLIC_PAGES = new Set([
+  '/',
+  '/sports',
+  '/news',
+  '/track-record',
+  '/pricing',
+  '/about',
+  '/terms',
+  '/privacy',
+  '/refunds',
+  '/disclaimer',
+  '/register',
+  '/login',
+]);
 
 const day = (now) => new Date(now.toISOString().slice(0, 10));
 
 export async function countView(path, now = new Date()) {
   if (!PUBLIC_PAGES.has(path)) return false; // anything else is ignored, so junk cannot fill the table
   const key = { day: day(now), path };
-  await prisma.pageView.upsert({ where: { day_path: key }, update: { views: { increment: 1 } }, create: { ...key, views: 1 } });
+  await prisma.pageView.upsert({
+    where: { day_path: key },
+    update: { views: { increment: 1 } },
+    create: { ...key, views: 1 },
+  });
   return true;
 }
 

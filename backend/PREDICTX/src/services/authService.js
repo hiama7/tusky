@@ -69,21 +69,32 @@ async function startSession(user, scope, req, res) {
 
 export async function register({ fullName, email, phone, password }) {
   const exists = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (exists) throw ApiError.conflict('An account with this email already exists', [{ field: 'email', message: 'Email is already registered' }]);
+  if (exists)
+    throw ApiError.conflict('An account with this email already exists', [
+      { field: 'email', message: 'Email is already registered' },
+    ]);
   // Role is never taken from input: every self-registered account is a USER.
   const user = await prisma.user.create({
     data: { fullName, email, phone, passwordHash: await hashPassword(password), role: 'USER' },
   });
-  await notify(user.id, { title: 'Welcome to TUSKY!', message: 'Your one free prediction is ready to use.', type: 'SUCCESS' });
+  await notify(user.id, {
+    title: 'Welcome to TUSKY!',
+    message: 'Your one free prediction is ready to use.',
+    type: 'SUCCESS',
+  });
   await activity(user.id, 'account', 'Created a TUSKY account');
   return S.user(user);
 }
 
 async function checkCredentials(email, password) {
-  const user = await prisma.user.findUnique({ where: { email }, include: { favouriteSports: { include: { sport: true } } } });
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: { favouriteSports: { include: { sport: true } } },
+  });
   const okPw = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
   if (!user || !okPw) throw ApiError.unauthorized('Incorrect email or password');
-  if (user.accountStatus !== 'ACTIVE') throw ApiError.forbidden('This account has been blocked by an administrator. Contact support.');
+  if (user.accountStatus !== 'ACTIVE')
+    throw ApiError.forbidden('This account has been blocked by an administrator. Contact support.');
   return user;
 }
 
@@ -113,7 +124,10 @@ export async function refresh(scope, req, res) {
     if (!row || row.scope !== scope) return { error: 'invalid' };
     if (row.revokedAt) {
       // Token theft signal: someone is replaying an old token.
-      await tx.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.refreshToken.updateMany({
+        where: { familyId: row.familyId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
       return { error: 'reused' };
     }
     if (row.expiresAt <= new Date()) return { error: 'expired' };
@@ -121,16 +135,24 @@ export async function refresh(scope, req, res) {
     if (scope === 'admin' && row.user.role !== 'ADMIN') return { error: 'invalid' };
 
     const next = await createRefreshToken(row.userId, scope, req, row.familyId, tx);
-    const revoked = await tx.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date(), replacedBy: next.row.id } });
+    const revoked = await tx.refreshToken.updateMany({
+      where: { id: row.id, revokedAt: null },
+      data: { revokedAt: new Date(), replacedBy: next.row.id },
+    });
     if (revoked.count !== 1) return { error: 'reused' }; // lost a race with a concurrent refresh
-    const user = await tx.user.findUnique({ where: { id: row.userId }, include: { favouriteSports: { include: { sport: true } } } });
+    const user = await tx.user.findUnique({
+      where: { id: row.userId },
+      include: { favouriteSports: { include: { sport: true } } },
+    });
     return { token: next.token, user };
   });
 
   if (result.error) {
     clearSessionCookie(res, scope);
     if (result.error === 'blocked') throw ApiError.forbidden('This account has been blocked by an administrator.');
-    throw ApiError.unauthorized(result.error === 'expired' ? 'Session expired. Please log in again.' : 'Invalid session. Please log in again.');
+    throw ApiError.unauthorized(
+      result.error === 'expired' ? 'Session expired. Please log in again.' : 'Invalid session. Please log in again.',
+    );
   }
   res.cookie(COOKIE[scope], result.token, cookieOptions(scope));
   return { accessToken: signAccessToken(result.user, scope), user: S.user(result.user) };
@@ -140,7 +162,11 @@ export async function logout(scope, req, res) {
   const presented = req.cookies?.[COOKIE[scope]];
   if (presented) {
     const row = await prisma.refreshToken.findUnique({ where: { tokenHash: sha256(presented) } });
-    if (row) await prisma.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+    if (row)
+      await prisma.refreshToken.updateMany({
+        where: { familyId: row.familyId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
   }
   clearSessionCookie(res, scope);
 }
@@ -150,7 +176,12 @@ export async function revokeOtherAdminSessions(userId, req) {
   const presented = req.cookies?.[COOKIE.admin];
   const current = presented ? await prisma.refreshToken.findUnique({ where: { tokenHash: sha256(presented) } }) : null;
   await prisma.refreshToken.updateMany({
-    where: { userId, scope: 'admin', revokedAt: null, ...(current?.userId === userId ? { NOT: { familyId: current.familyId } } : {}) },
+    where: {
+      userId,
+      scope: 'admin',
+      revokedAt: null,
+      ...(current?.userId === userId ? { NOT: { familyId: current.familyId } } : {}),
+    },
     data: { revokedAt: new Date() },
   });
 }
@@ -161,7 +192,10 @@ export const revokeAllSessions = (userId, db = prisma) =>
 // ----------------------------------------------------------------------------- profile & passwords
 
 export async function getProfile(userId) {
-  const user = await prisma.user.findUnique({ where: { id: userId }, include: { favouriteSports: { include: { sport: true } } } });
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { favouriteSports: { include: { sport: true } } },
+  });
   if (!user) throw ApiError.notFound('User not found');
   return S.user(user);
 }
@@ -169,7 +203,8 @@ export async function getProfile(userId) {
 export async function updateProfile(userId, { fullName, email, phone }) {
   if (email) {
     const clash = await prisma.user.findFirst({ where: { email, NOT: { id: userId } }, select: { id: true } });
-    if (clash) throw ApiError.conflict('Email is already in use', [{ field: 'email', message: 'Email is already in use' }]);
+    if (clash)
+      throw ApiError.conflict('Email is already in use', [{ field: 'email', message: 'Email is already in use' }]);
   }
   await prisma.user.update({ where: { id: userId }, data: { fullName, email, phone } });
   await activity(userId, 'account', 'Updated profile details');
@@ -179,7 +214,10 @@ export async function updateProfile(userId, { fullName, email, phone }) {
 export async function changePassword(userId, currentPassword, newPassword, req, res, scope = 'user') {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
-    throw ApiError.validation([{ field: 'currentPassword', message: 'Current password is incorrect' }], 'Current password is incorrect');
+    throw ApiError.validation(
+      [{ field: 'currentPassword', message: 'Current password is incorrect' }],
+      'Current password is incorrect',
+    );
   }
   await prisma.$transaction([
     prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(newPassword) } }),
@@ -195,7 +233,10 @@ export async function forgotPassword(email) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.accountStatus !== 'ACTIVE') return;
   const token = randomToken(32);
-  await prisma.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
+  await prisma.passwordResetToken.updateMany({
+    where: { userId: user.id, usedAt: null },
+    data: { usedAt: new Date() },
+  });
   await prisma.passwordResetToken.create({
     data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_TTL_MIN * 60_000) },
   });
@@ -207,7 +248,8 @@ export async function forgotPassword(email) {
 
 export async function resetPassword(token, newPassword) {
   const row = await prisma.passwordResetToken.findUnique({ where: { tokenHash: sha256(token) } });
-  if (!row || row.usedAt || row.expiresAt <= new Date()) throw ApiError.badRequest('This reset link is invalid or has expired. Request a new one.');
+  if (!row || row.usedAt || row.expiresAt <= new Date())
+    throw ApiError.badRequest('This reset link is invalid or has expired. Request a new one.');
   await prisma.$transaction([
     prisma.user.update({ where: { id: row.userId }, data: { passwordHash: await hashPassword(newPassword) } }),
     prisma.passwordResetToken.update({ where: { id: row.id }, data: { usedAt: new Date() } }),

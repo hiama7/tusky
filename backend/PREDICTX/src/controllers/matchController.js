@@ -13,16 +13,28 @@ export async function listSports(_req, res) {
   const now = new Date();
   const [sports, counts] = await Promise.all([
     prisma.sport.findMany({ where: { status: 'ACTIVE' }, orderBy: { id: 'asc' } }),
-    prisma.match.groupBy({ by: ['sportId'], where: { published: true, archivedAt: null, startsAt: { gt: now }, status: { in: ['UPCOMING', 'POSTPONED'] } }, _count: true }),
+    prisma.match.groupBy({
+      by: ['sportId'],
+      where: { published: true, archivedAt: null, startsAt: { gt: now }, status: { in: ['UPCOMING', 'POSTPONED'] } },
+      _count: true,
+    }),
   ]);
   const bySport = Object.fromEntries(counts.map((c) => [c.sportId, c._count]));
   ok(res, { sports: sports.map((s) => S.sport(s, { upcomingMatches: bySport[s.id] || 0 })) });
 }
 
 export async function sportDetails(req, res) {
-  const sport = await prisma.sport.findFirst({ where: { slug: req.params.slug, status: 'ACTIVE' }, include: { tournaments: { where: { status: 'ACTIVE' } } } });
+  const sport = await prisma.sport.findFirst({
+    where: { slug: req.params.slug, status: 'ACTIVE' },
+    include: { tournaments: { where: { status: 'ACTIVE' } } },
+  });
   if (!sport) throw ApiError.notFound('Sport not found');
-  ok(res, { sport: { ...S.sport(sport), tournaments: sport.tournaments.map((t) => ({ id: t.id, name: t.name, season: t.season })) } });
+  ok(res, {
+    sport: {
+      ...S.sport(sport),
+      tournaments: sport.tournaments.map((t) => ({ id: t.id, name: t.name, season: t.season })),
+    },
+  });
 }
 
 export async function listTournaments(req, res) {
@@ -62,7 +74,13 @@ export async function listMatches(req, res) {
   const { skip, take, meta } = paginate(q, { defaultLimit: 50 });
   const where = buildMatchWhere(q);
   const [rows, total] = await Promise.all([
-    prisma.match.findMany({ where, include: S.MATCH_INCLUDE, orderBy: { startsAt: q.status === 'COMPLETED' ? 'desc' : 'asc' }, skip, take }),
+    prisma.match.findMany({
+      where,
+      include: S.MATCH_INCLUDE,
+      orderBy: { startsAt: q.status === 'COMPLETED' ? 'desc' : 'asc' },
+      skip,
+      take,
+    }),
     prisma.match.count({ where }),
   ]);
   const access = await accessMap(req.user?.id, rows);
@@ -70,7 +88,10 @@ export async function listMatches(req, res) {
 }
 
 export async function matchDetails(req, res) {
-  const m = await prisma.match.findFirst({ where: { id: req.valid.params.id, published: true, archivedAt: null }, include: S.MATCH_INCLUDE });
+  const m = await prisma.match.findFirst({
+    where: { id: req.valid.params.id, published: true, archivedAt: null },
+    include: S.MATCH_INCLUDE,
+  });
   if (!m) throw ApiError.notFound('Match not found');
   const access = await accessMap(req.user?.id, [m]);
   ok(res, { match: S.match(m, access.get(m.id)) });

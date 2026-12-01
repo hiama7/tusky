@@ -25,15 +25,25 @@ function localStart(unit, now = new Date()) {
   const d = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()));
   if (unit === 'week') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); // Monday
   if (unit === 'month') d.setUTCDate(1);
-  if (unit === 'year') { d.setUTCMonth(0); d.setUTCDate(1); }
+  if (unit === 'year') {
+    d.setUTCMonth(0);
+    d.setUTCDate(1);
+  }
   return new Date(d.getTime() - OFFSET * 60_000);
 }
 
 async function revenueBetween(from, to = new Date(), types = SALE_TYPES) {
   const range = { gte: from, lt: to };
   const [sales, refunds] = await Promise.all([
-    prisma.transaction.aggregate({ where: { transactionType: { in: types }, paymentStatus: { in: PAID }, capturedAt: range }, _sum: { amount: true }, _count: true }),
-    prisma.refund.aggregate({ where: { refundStatus: 'PROCESSED', processedAt: range, transaction: { transactionType: { in: types } } }, _sum: { amount: true } }),
+    prisma.transaction.aggregate({
+      where: { transactionType: { in: types }, paymentStatus: { in: PAID }, capturedAt: range },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.refund.aggregate({
+      where: { refundStatus: 'PROCESSED', processedAt: range, transaction: { transactionType: { in: types } } },
+      _sum: { amount: true },
+    }),
   ]);
   const gross = toDecimal(sales._sum.amount);
   const refunded = toDecimal(refunds._sum.amount);
@@ -44,16 +54,38 @@ export async function dashboardStats() {
   const now = new Date();
   const epoch = new Date(0);
   const [
-    totalUsers, activeUsers, blockedUsers, totalSubscribers, activeSubscribers,
-    matchesByStatus, totalMatches, publishedMatches, totalPredictions, publishedPredictions,
-    successfulPurchases, txnByStatus, refundAgg, walletTopups,
-    allTime, today, week, month, year, subscriptionRevenue, predictionRevenue,
+    totalUsers,
+    activeUsers,
+    blockedUsers,
+    totalSubscribers,
+    activeSubscribers,
+    matchesByStatus,
+    totalMatches,
+    publishedMatches,
+    totalPredictions,
+    publishedPredictions,
+    successfulPurchases,
+    txnByStatus,
+    refundAgg,
+    walletTopups,
+    allTime,
+    today,
+    week,
+    month,
+    year,
+    subscriptionRevenue,
+    predictionRevenue,
   ] = await Promise.all([
     prisma.user.count({ where: { role: 'USER' } }),
     prisma.user.count({ where: { role: 'USER', accountStatus: 'ACTIVE' } }),
     prisma.user.count({ where: { role: 'USER', accountStatus: 'BLOCKED' } }),
     prisma.userSubscription.groupBy({ by: ['userId'] }).then((r) => r.length),
-    prisma.userSubscription.groupBy({ by: ['userId'], where: { subscriptionStatus: 'ACTIVE', startDate: { lte: now }, endDate: { gt: now } } }).then((r) => r.length),
+    prisma.userSubscription
+      .groupBy({
+        by: ['userId'],
+        where: { subscriptionStatus: 'ACTIVE', startDate: { lte: now }, endDate: { gt: now } },
+      })
+      .then((r) => r.length),
     prisma.match.groupBy({ by: ['status'], where: { archivedAt: null }, _count: true }),
     prisma.match.count({ where: { archivedAt: null } }),
     prisma.match.count({ where: { archivedAt: null, published: true } }),
@@ -62,7 +94,10 @@ export async function dashboardStats() {
     prisma.purchase.count({ where: { purchaseStatus: 'ACTIVE' } }),
     prisma.transaction.groupBy({ by: ['paymentStatus'], _count: true }),
     prisma.refund.aggregate({ where: { refundStatus: 'PROCESSED' }, _sum: { amount: true }, _count: true }),
-    prisma.transaction.aggregate({ where: { transactionType: 'WALLET_TOPUP', paymentStatus: { in: PAID } }, _sum: { amount: true } }),
+    prisma.transaction.aggregate({
+      where: { transactionType: 'WALLET_TOPUP', paymentStatus: { in: PAID } },
+      _sum: { amount: true },
+    }),
     revenueBetween(epoch),
     revenueBetween(localStart('day')),
     revenueBetween(localStart('week')),
@@ -77,9 +112,13 @@ export async function dashboardStats() {
     users: { total: totalUsers, active: activeUsers, blocked: blockedUsers },
     subscribers: { total: totalSubscribers, active: activeSubscribers },
     matches: {
-      total: totalMatches, published: publishedMatches,
-      upcoming: byStatus.UPCOMING || 0, live: byStatus.LIVE || 0, completed: byStatus.COMPLETED || 0,
-      cancelled: byStatus.CANCELLED || 0, postponed: byStatus.POSTPONED || 0,
+      total: totalMatches,
+      published: publishedMatches,
+      upcoming: byStatus.UPCOMING || 0,
+      live: byStatus.LIVE || 0,
+      completed: byStatus.COMPLETED || 0,
+      cancelled: byStatus.CANCELLED || 0,
+      postponed: byStatus.POSTPONED || 0,
     },
     predictions: { total: totalPredictions, published: publishedPredictions },
     purchases: { successful: successfulPurchases },
@@ -115,7 +154,15 @@ function bucketKeys(unit, from, count) {
     if (unit === 'month') d.setUTCMonth(d.getUTCMonth() + i);
     if (unit === 'year') d.setUTCFullYear(d.getUTCFullYear() + i);
     const iso = d.toISOString();
-    keys.push(unit === 'hour' ? `${iso.slice(0, 10)} ${iso.slice(11, 13)}` : unit === 'day' ? iso.slice(0, 10) : unit === 'month' ? iso.slice(0, 7) : iso.slice(0, 4));
+    keys.push(
+      unit === 'hour'
+        ? `${iso.slice(0, 10)} ${iso.slice(11, 13)}`
+        : unit === 'day'
+          ? iso.slice(0, 10)
+          : unit === 'month'
+            ? iso.slice(0, 7)
+            : iso.slice(0, 4),
+    );
   }
   return keys;
 }
@@ -156,11 +203,33 @@ export async function revenueSeries(range = '30d') {
   let unit;
   let count;
   let from;
-  if (range === 'today') { unit = 'hour'; count = 24; from = localStart('day'); }
-  else if (['7d', '30d', '90d'].includes(range)) { unit = 'day'; count = Number.parseInt(range, 10); from = new Date(localStart('day').getTime() - (count - 1) * 86_400_000); }
-  else if (range === '12w') { unit = 'day'; count = 84; from = new Date(localStart('week').getTime() - 11 * 7 * 86_400_000); }
-  else if (range === '12m') { unit = 'month'; count = 12; const s = localStart('month'); const d = new Date(s.getTime() + OFFSET * 60_000); d.setUTCMonth(d.getUTCMonth() - 11); from = new Date(d.getTime() - OFFSET * 60_000); }
-  else { unit = 'year'; count = 5; const s = localStart('year'); const d = new Date(s.getTime() + OFFSET * 60_000); d.setUTCFullYear(d.getUTCFullYear() - 4); from = new Date(d.getTime() - OFFSET * 60_000); }
+  if (range === 'today') {
+    unit = 'hour';
+    count = 24;
+    from = localStart('day');
+  } else if (['7d', '30d', '90d'].includes(range)) {
+    unit = 'day';
+    count = Number.parseInt(range, 10);
+    from = new Date(localStart('day').getTime() - (count - 1) * 86_400_000);
+  } else if (range === '12w') {
+    unit = 'day';
+    count = 84;
+    from = new Date(localStart('week').getTime() - 11 * 7 * 86_400_000);
+  } else if (range === '12m') {
+    unit = 'month';
+    count = 12;
+    const s = localStart('month');
+    const d = new Date(s.getTime() + OFFSET * 60_000);
+    d.setUTCMonth(d.getUTCMonth() - 11);
+    from = new Date(d.getTime() - OFFSET * 60_000);
+  } else {
+    unit = 'year';
+    count = 5;
+    const s = localStart('year');
+    const d = new Date(s.getTime() + OFFSET * 60_000);
+    d.setUTCFullYear(d.getUTCFullYear() - 4);
+    from = new Date(d.getTime() - OFFSET * 60_000);
+  }
 
   const keys = bucketKeys(unit, from, count);
   const { sales, refunds, failed, subs } = await grouped(unit, from, now);
@@ -176,7 +245,13 @@ export async function revenueSeries(range = '30d') {
   for (const r of subs) if (r.bucket in newSubs) newSubs[r.bucket] = Number(r.cnt);
 
   let labels = keys;
-  let rows = keys.map((k) => ({ predictions: pred[k], subscriptions: sub[k], refunds: ref[k], failed: fail[k], newSubs: newSubs[k] }));
+  let rows = keys.map((k) => ({
+    predictions: pred[k],
+    subscriptions: sub[k],
+    refunds: ref[k],
+    failed: fail[k],
+    newSubs: newSubs[k],
+  }));
   if (range === '12w') {
     // fold 84 days into 12 Monday-based weeks
     labels = [];
@@ -184,9 +259,18 @@ export async function revenueSeries(range = '30d') {
     for (let w = 0; w < 12; w += 1) {
       const chunk = rows.slice(w * 7, w * 7 + 7);
       labels.push(`Wk of ${keys[w * 7]}`);
-      folded.push(chunk.reduce((a, r) => ({
-        predictions: a.predictions.plus(r.predictions), subscriptions: a.subscriptions.plus(r.subscriptions), refunds: a.refunds.plus(r.refunds), failed: a.failed + r.failed, newSubs: a.newSubs + r.newSubs,
-      }), { predictions: toDecimal(0), subscriptions: toDecimal(0), refunds: toDecimal(0), failed: 0, newSubs: 0 }));
+      folded.push(
+        chunk.reduce(
+          (a, r) => ({
+            predictions: a.predictions.plus(r.predictions),
+            subscriptions: a.subscriptions.plus(r.subscriptions),
+            refunds: a.refunds.plus(r.refunds),
+            failed: a.failed + r.failed,
+            newSubs: a.newSubs + r.newSubs,
+          }),
+          { predictions: toDecimal(0), subscriptions: toDecimal(0), refunds: toDecimal(0), failed: 0, newSubs: 0 },
+        ),
+      );
     }
     rows = folded;
   }
@@ -214,7 +298,11 @@ export async function subscriberGrowth() {
     const end = new Date(Math.min(Date.now(), d.getTime() - OFFSET * 60_000));
     const active = await prisma.userSubscription.groupBy({
       by: ['userId'],
-      where: { startDate: { lte: end }, endDate: { gt: end }, OR: [{ cancelledAt: null }, { cancelledAt: { gt: end } }] },
+      where: {
+        startDate: { lte: end },
+        endDate: { gt: end },
+        OR: [{ cancelledAt: null }, { cancelledAt: { gt: end } }],
+      },
     });
     const label = new Date(d.getTime() - 86_400_000).toISOString().slice(0, 7);
     points.push({ label, active: active.length });
@@ -237,7 +325,13 @@ export async function predictionPerformance() {
   for (const m of matches) {
     const snap = m.prediction.versions.find((v) => v.publishedAt <= m.startsAt);
     if (!snap) continue; // no prediction was published before the match started
-    const actual = m.result.isDraw ? 'DRAW' : m.result.winningTeamId === m.teamAId ? 'TEAM_A' : m.result.winningTeamId === m.teamBId ? 'TEAM_B' : null;
+    const actual = m.result.isDraw
+      ? 'DRAW'
+      : m.result.winningTeamId === m.teamAId
+        ? 'TEAM_A'
+        : m.result.winningTeamId === m.teamBId
+          ? 'TEAM_B'
+          : null;
     if (!actual) continue;
     const hit = snap.snapshot.predictedOutcome === actual;
     evaluated += 1;

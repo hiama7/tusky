@@ -26,7 +26,11 @@ function ProfileForm({ user, onSaved }) {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      const updated = await updateProfile({ fullName: form.name.trim(), email: form.email.trim().toLowerCase(), phone: form.phone.trim() });
+      const updated = await updateProfile({
+        fullName: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        phone: form.phone.trim(),
+      });
       onSaved(updated);
       toast.success('Profile updated.');
     } catch (err) {
@@ -37,24 +41,56 @@ function ProfileForm({ user, onSaved }) {
     }
   }
 
-  const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+  const initials = user.name
+    .split(' ')
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
   return (
     <div className="grid gap-5 lg:grid-cols-3">
       <div className="card text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-solid to-deep text-ink font-display text-2xl font-bold">{initials}</div>
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-solid to-deep text-ink font-display text-2xl font-bold">
+          {initials}
+        </div>
         <p className="mt-4 text-lg font-semibold">{user.name}</p>
         <p className="text-sm text-muted">{user.email}</p>
         <p className="mt-3 text-xs text-muted">Member since {fmtDate(user.registeredAt)}</p>
-        <p className="mt-1 text-xs text-muted">User ID: <span className="font-mono">{user.id}</span></p>
+        <p className="mt-1 text-xs text-muted">
+          User ID: <span className="font-mono">{user.id}</span>
+        </p>
       </div>
       <form onSubmit={save} noValidate className="card space-y-4 lg:col-span-2">
         <h2 className="font-semibold">Personal details</h2>
-        <Field label="Full name" error={errors.name}><input className={cx('input', errors.name && 'input-error')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+        <Field label="Full name" error={errors.name}>
+          <input
+            className={cx('input', errors.name && 'input-error')}
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Email" error={errors.email}><input className={cx('input', errors.email && 'input-error')} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-          <Field label="Phone" error={errors.phone}><input className={cx('input', errors.phone && 'input-error')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          <Field label="Email" error={errors.email}>
+            <input
+              className={cx('input', errors.email && 'input-error')}
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </Field>
+          <Field label="Phone" error={errors.phone}>
+            <input
+              className={cx('input', errors.phone && 'input-error')}
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            />
+          </Field>
         </div>
-        <div className="flex justify-end"><button className="btn-primary" disabled={busy}>{busy ? <span className="spinner" /> : 'Save changes'}</button></div>
+        <div className="flex justify-end">
+          <button className="btn-primary" disabled={busy}>
+            {busy ? <span className="spinner" /> : 'Save changes'}
+          </button>
+        </div>
       </form>
     </div>
   );
@@ -97,21 +133,59 @@ function SettingsPanel({ user }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <form onSubmit={savePassword} noValidate className="card space-y-4">
-        <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="h-4 w-4 text-brand" /> Change password</h2>
-        <Field label="Current password" error={pwErr.current}><PasswordInput error={pwErr.current} autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></Field>
-        <Field label="New password" error={pwErr.next}><PasswordInput error={pwErr.next} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>
-        <Field label="Confirm new password" error={pwErr.confirm}><PasswordInput error={pwErr.confirm} autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></Field>
-        <div className="flex justify-end"><button className="btn-primary" disabled={busy}>{busy ? <span className="spinner" /> : 'Update password'}</button></div>
+        <h2 className="flex items-center gap-2 font-semibold">
+          <KeyRound className="h-4 w-4 text-brand" /> Change password
+        </h2>
+        <Field label="Current password" error={pwErr.current}>
+          <PasswordInput
+            error={pwErr.current}
+            autoComplete="current-password"
+            value={pw.current}
+            onChange={(e) => setPw({ ...pw, current: e.target.value })}
+          />
+        </Field>
+        <Field label="New password" error={pwErr.next}>
+          <PasswordInput
+            error={pwErr.next}
+            autoComplete="new-password"
+            value={pw.next}
+            onChange={(e) => setPw({ ...pw, next: e.target.value })}
+          />
+        </Field>
+        <Field label="Confirm new password" error={pwErr.confirm}>
+          <PasswordInput
+            error={pwErr.confirm}
+            autoComplete="new-password"
+            value={pw.confirm}
+            onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+          />
+        </Field>
+        <div className="flex justify-end">
+          <button className="btn-primary" disabled={busy}>
+            {busy ? <span className="spinner" /> : 'Update password'}
+          </button>
+        </div>
       </form>
       <div className="space-y-5">
         <section className="card">
-          <h2 className="flex items-center gap-2 font-semibold"><Bell className="h-4 w-4 text-orange" /> Match reminders</h2>
-          <p className="mt-2 text-sm text-muted">When a match you have unlocked starts within 24 hours, you’ll see a notification the next time you open TUSKY. We don’t send email or phone alerts.</p>
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Bell className="h-4 w-4 text-orange" /> Match reminders
+          </h2>
+          <p className="mt-2 text-sm text-muted">
+            When a match you have unlocked starts within 24 hours, you’ll see a notification the next time you open
+            TUSKY. We don’t send email or phone alerts.
+          </p>
         </section>
         <section className="card">
-          <h2 className="flex items-center gap-2 font-semibold"><LogOut className="h-4 w-4 text-red" /> Sign out</h2>
-          <p className="mt-2 text-sm text-muted">Ends your session on this device. Changing your password signs out every other device.</p>
-          <button className="btn-ghost mt-4" onClick={signOut}>Log out</button>
+          <h2 className="flex items-center gap-2 font-semibold">
+            <LogOut className="h-4 w-4 text-red" /> Sign out
+          </h2>
+          <p className="mt-2 text-sm text-muted">
+            Ends your session on this device. Changing your password signs out every other device.
+          </p>
+          <button className="btn-ghost mt-4" onClick={signOut}>
+            Log out
+          </button>
         </section>
       </div>
     </div>
@@ -123,8 +197,36 @@ export default function Profile({ tab = 'profile' }) {
   const navigate = useNavigate();
   return (
     <>
-      <PageHeader title={tab === 'settings' ? 'Settings' : 'Profile'} subtitle="Manage your account details and preferences." />
-      <div className="mb-6"><Chips options={[{ value: 'profile', label: <span className="flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" />Profile</span> }, { value: 'settings', label: <span className="flex items-center gap-1.5"><Settings className="h-3.5 w-3.5" />Settings</span> }]} value={tab} onChange={(v) => navigate(v === 'settings' ? '/user/settings' : '/user/profile')} /></div>
+      <PageHeader
+        title={tab === 'settings' ? 'Settings' : 'Profile'}
+        subtitle="Manage your account details and preferences."
+      />
+      <div className="mb-6">
+        <Chips
+          options={[
+            {
+              value: 'profile',
+              label: (
+                <span className="flex items-center gap-1.5">
+                  <UserRound className="h-3.5 w-3.5" />
+                  Profile
+                </span>
+              ),
+            },
+            {
+              value: 'settings',
+              label: (
+                <span className="flex items-center gap-1.5">
+                  <Settings className="h-3.5 w-3.5" />
+                  Settings
+                </span>
+              ),
+            },
+          ]}
+          value={tab}
+          onChange={(v) => navigate(v === 'settings' ? '/user/settings' : '/user/profile')}
+        />
+      </div>
       {tab === 'settings' ? <SettingsPanel user={user} /> : <ProfileForm user={user} onSaved={setUser} />}
     </>
   );

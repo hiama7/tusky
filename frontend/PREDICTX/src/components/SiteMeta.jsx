@@ -27,7 +27,13 @@ export default function SiteMeta() {
     const optedOut = navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true;
     if (!page || optedOut || counted.current === pathname) return;
     counted.current = pathname;
-    fetch(`${API_BASE}/hit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: pathname }), credentials: 'omit', keepalive: true }).catch(() => {});
+    fetch(`${API_BASE}/hit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: pathname }),
+      credentials: 'omit',
+      keepalive: true,
+    }).catch(() => {});
   }, [pathname]);
 
   return null;

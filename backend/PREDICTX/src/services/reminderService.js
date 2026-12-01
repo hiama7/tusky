@@ -6,7 +6,12 @@ import { notify } from './notificationService.js';
 export const WINDOW_MS = 24 * 3600_000;
 
 export async function createDueReminders(userId, now = new Date()) {
-  const soon = { published: true, archivedAt: null, status: 'UPCOMING', startsAt: { gt: now, lte: new Date(now.getTime() + WINDOW_MS) } };
+  const soon = {
+    published: true,
+    archivedAt: null,
+    status: 'UPCOMING',
+    startsAt: { gt: now, lte: new Date(now.getTime() + WINDOW_MS) },
+  };
   const include = { match: { include: { teamA: true, teamB: true } } };
   const [bought, trial] = await Promise.all([
     prisma.purchase.findMany({ where: { userId, purchaseStatus: 'ACTIVE', match: soon }, include }),

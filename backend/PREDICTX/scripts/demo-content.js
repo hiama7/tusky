@@ -17,10 +17,20 @@ const saved = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : { ma
 
 try {
   if (action === 'hide') {
-    const matches = (await prisma.match.findMany({ where: { isDemo: true, published: true }, select: { id: true } })).map((r) => r.id);
-    const news = (await prisma.news.findMany({ where: { isDemo: true, publicationStatus: 'PUBLISHED' }, select: { id: true } })).map((r) => r.id);
+    const matches = (
+      await prisma.match.findMany({ where: { isDemo: true, published: true }, select: { id: true } })
+    ).map((r) => r.id);
+    const news = (
+      await prisma.news.findMany({ where: { isDemo: true, publicationStatus: 'PUBLISHED' }, select: { id: true } })
+    ).map((r) => r.id);
     // saved first, so an interrupted run can still be undone
-    writeFileSync(STATE, JSON.stringify({ matches: [...new Set([...saved.matches, ...matches])], news: [...new Set([...saved.news, ...news])] }));
+    writeFileSync(
+      STATE,
+      JSON.stringify({
+        matches: [...new Set([...saved.matches, ...matches])],
+        news: [...new Set([...saved.news, ...news])],
+      }),
+    );
     await prisma.$transaction([
       prisma.match.updateMany({ where: { id: { in: matches } }, data: { published: false } }),
       prisma.news.updateMany({ where: { id: { in: news } }, data: { publicationStatus: 'UNPUBLISHED' } }),
@@ -29,7 +39,10 @@ try {
   } else {
     const [m, n] = await prisma.$transaction([
       prisma.match.updateMany({ where: { id: { in: saved.matches }, isDemo: true }, data: { published: true } }),
-      prisma.news.updateMany({ where: { id: { in: saved.news }, isDemo: true }, data: { publicationStatus: 'PUBLISHED' } }),
+      prisma.news.updateMany({
+        where: { id: { in: saved.news }, isDemo: true },
+        data: { publicationStatus: 'PUBLISHED' },
+      }),
     ]);
     rmSync(STATE, { force: true });
     console.log(`Restored: ${m.count} sample matches, ${n.count} sample articles.`);

@@ -8,23 +8,50 @@ let seq = 0;
 function row(over = {}) {
   seq += 1;
   return {
-    id: base + seq, sport: 'football', startsAt: new Date(Date.now() + 3 * 86_400_000), venue: null, competition: uniq('League'),
-    home: uniq('Home'), away: uniq('Away'), modelVersion: 'football-glm-test', pHome: 0.4567, pDraw: 0.2561, pAway: 0.2872,
-    expHome: 1.52, expAway: 1.11, details: { btts: 0.56, over_under: { 2.5: { over: 0.57 } }, top_scores: [{ home: 1, away: 1, p: 0.11 }] },
-    features: { h_elo: 1500.4, a_elo: 1427.9, h_rest: 5.1, a_rest: 6.2 }, formHome: ['W', 'D', 'L'], formAway: ['L', 'L', 'W'],
-    headToHead: { played: 2, aWins: 1, bWins: 0, draws: 1 }, ...over,
+    id: base + seq,
+    sport: 'football',
+    startsAt: new Date(Date.now() + 3 * 86_400_000),
+    venue: null,
+    competition: uniq('League'),
+    home: uniq('Home'),
+    away: uniq('Away'),
+    modelVersion: 'football-glm-test',
+    pHome: 0.4567,
+    pDraw: 0.2561,
+    pAway: 0.2872,
+    expHome: 1.52,
+    expAway: 1.11,
+    details: { btts: 0.56, over_under: { 2.5: { over: 0.57 } }, top_scores: [{ home: 1, away: 1, p: 0.11 }] },
+    features: { h_elo: 1500.4, a_elo: 1427.9, h_rest: 5.1, a_rest: 6.2 },
+    formHome: ['W', 'D', 'L'],
+    formAway: ['L', 'L', 'W'],
+    headToHead: { played: 2, aWins: 1, bWins: 0, draws: 1 },
+    ...over,
   };
 }
 const source = (rows, results = []) => ({ upcoming: async () => rows, results: async () => results });
-const find = (r) => prisma.match.findUnique({ where: { externalId: `ml:${r.id}` }, include: { prediction: { include: { versions: true } }, result: true } });
+const find = (r) =>
+  prisma.match.findUnique({
+    where: { externalId: `ml:${r.id}` },
+    include: { prediction: { include: { versions: true } }, result: true },
+  });
 
 beforeAll(async () => {
-  await prisma.sport.upsert({ where: { slug: 'football' }, update: {}, create: { slug: 'football', name: 'Football', outcomeFormat: 'THREE_WAY' } });
+  await prisma.sport.upsert({
+    where: { slug: 'football' },
+    update: {},
+    create: { slug: 'football', name: 'Football', outcomeFormat: 'THREE_WAY' },
+  });
 });
 
 describe('mapping', () => {
   it('percentages always total exactly 100', () => {
-    for (const p of [[1 / 3, 1 / 3, 1 / 3], [0.4567, 0.2561, 0.2872], [0.005, 0.99, 0.005], [2, 1]]) {
+    for (const p of [
+      [1 / 3, 1 / 3, 1 / 3],
+      [0.4567, 0.2561, 0.2872],
+      [0.005, 0.99, 0.005],
+      [2, 1],
+    ]) {
       expect(toPercentages(p).reduce((a, b) => a + Math.round(b * 100), 0)).toBe(10_000);
     }
     expect(() => toPercentages([0, 0])).toThrow();
@@ -33,14 +60,33 @@ describe('mapping', () => {
 
   it('writes only measured data and labels how decisive the numbers are', () => {
     const p = toPrediction(row({ home: 'Alpha', away: 'Beta' }));
-    expect(p).toMatchObject({ outcomeFormat: 'THREE_WAY', teamAProbability: '45.67', drawProbability: '25.61', teamBProbability: '28.72', predictedOutcome: 'TEAM_A', confidenceLevel: 'MEDIUM', source: 'MODEL' });
+    expect(p).toMatchObject({
+      outcomeFormat: 'THREE_WAY',
+      teamAProbability: '45.67',
+      drawProbability: '25.61',
+      teamBProbability: '28.72',
+      predictedOutcome: 'TEAM_A',
+      confidenceLevel: 'MEDIUM',
+      source: 'MODEL',
+    });
     expect(p.playerAnalysis).toEqual([]);
     expect(p.teamAnalysis.teamA.strengths).toEqual([]);
     expect(p.summary).toContain('does not know about injuries');
     expect(p.keyFactors[0]).toContain('Alpha 1500');
-    const two = toPrediction(row({ sport: 'basketball', pHome: 0.72, pDraw: 0, pAway: 0.28, details: {}, features: null }));
-    expect(two).toMatchObject({ outcomeFormat: 'TWO_WAY', drawProbability: null, confidenceLevel: 'HIGH', keyFactors: [] });
-    expect([confidenceFor(61, true), confidenceFor(45, true), confidenceFor(44, true)]).toEqual(['HIGH', 'MEDIUM', 'LOW']);
+    const two = toPrediction(
+      row({ sport: 'basketball', pHome: 0.72, pDraw: 0, pAway: 0.28, details: {}, features: null }),
+    );
+    expect(two).toMatchObject({
+      outcomeFormat: 'TWO_WAY',
+      drawProbability: null,
+      confidenceLevel: 'HIGH',
+      keyFactors: [],
+    });
+    expect([confidenceFor(61, true), confidenceFor(45, true), confidenceFor(44, true)]).toEqual([
+      'HIGH',
+      'MEDIUM',
+      'LOW',
+    ]);
   });
 });
 
@@ -54,9 +100,16 @@ describe('sync', () => {
     expect(m.prediction.publicationStatus).toBe('DRAFT');
     expect((await api().get(`/api/matches/${m.id}`)).status).toBe(404);
 
-    expect(await syncMlPredictions({ source: source([r]) })).toMatchObject({ matchesCreated: 0, predictionsCreated: 0, unchanged: 1 });
+    expect(await syncMlPredictions({ source: source([r]) })).toMatchObject({
+      matchesCreated: 0,
+      predictionsCreated: 0,
+      unchanged: 1,
+    });
 
-    expect(await syncMlPredictions({ source: source([r]), publish: true })).toMatchObject({ published: 1, matchesCreated: 0 });
+    expect(await syncMlPredictions({ source: source([r]), publish: true })).toMatchObject({
+      published: 1,
+      matchesCreated: 0,
+    });
     m = await find(r);
     expect(m.published).toBe(true);
     expect(m.prediction).toMatchObject({ publicationStatus: 'PUBLISHED', version: 1 });
@@ -68,7 +121,9 @@ describe('sync', () => {
     const moved = { ...r, pHome: 0.5, pDraw: 0.25, pAway: 0.25 };
     expect(await syncMlPredictions({ source: source([moved]) })).toMatchObject({ liveNotUpdated: 1 });
     expect(Number((await find(r)).prediction.teamAProbability)).toBe(45.67);
-    expect(await syncMlPredictions({ source: source([moved]), publish: true })).toMatchObject({ predictionsUpdated: 1 });
+    expect(await syncMlPredictions({ source: source([moved]), publish: true })).toMatchObject({
+      predictionsUpdated: 1,
+    });
     m = await find(r);
     expect(Number(m.prediction.teamAProbability)).toBe(50);
     expect(m.prediction.versions.map((v) => v.version).sort()).toEqual([1, 2]);
@@ -80,7 +135,10 @@ describe('sync', () => {
     await syncMlPredictions({ source: source([manual, down]), publish: true });
     const a = await find(manual);
     const b = await find(down);
-    await prisma.prediction.update({ where: { id: a.prediction.id }, data: { source: 'MANUAL', teamAProbability: '10.00' } });
+    await prisma.prediction.update({
+      where: { id: a.prediction.id },
+      data: { source: 'MANUAL', teamAProbability: '10.00' },
+    });
     await prisma.prediction.update({ where: { id: b.prediction.id }, data: { publicationStatus: 'UNPUBLISHED' } });
     await prisma.match.update({ where: { id: a.id }, data: { predictionPrice: '99.00' } });
 
@@ -99,7 +157,9 @@ describe('sync', () => {
     await syncMlPredictions({ source: source([r]), publish: true });
     const m = await find(r);
     await prisma.match.update({ where: { id: m.id }, data: { startsAt: new Date(Date.now() - 7_200_000) } });
-    await syncMlPredictions({ source: source([], [{ id: r.id, status: 'completed', startsAt: new Date(), homeScore: 1, awayScore: 1 }]) });
+    await syncMlPredictions({
+      source: source([], [{ id: r.id, status: 'completed', startsAt: new Date(), homeScore: 1, awayScore: 1 }]),
+    });
     const done = await find(r);
     expect(done.status).toBe('COMPLETED');
     expect(done.result).toMatchObject({ isDraw: true, winningTeamId: null, scoreSummary: '1-1', source: 'PROVIDER' });

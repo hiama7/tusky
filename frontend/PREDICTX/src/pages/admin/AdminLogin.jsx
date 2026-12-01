@@ -44,21 +44,68 @@ export default function AdminLogin() {
   }
 
   return (
-    <AuthLayout admin title="Admin Console" subtitle="Restricted area for TUSKY administrators." points={['Manage matches, predictions & news', 'Track users, subscriptions & transactions', 'Revenue analytics with date filters']}>
+    <AuthLayout
+      admin
+      title="Admin Console"
+      subtitle="Restricted area for TUSKY administrators."
+      points={[
+        'Manage matches, predictions & news',
+        'Track users, subscriptions & transactions',
+        'Revenue analytics with date filters',
+      ]}
+    >
       <form onSubmit={submit} noValidate className="space-y-4">
-        {errors.form && <p className="rounded-lg bg-red/10 px-3 py-2 text-sm text-red" role="alert">{errors.form}</p>}
+        {errors.form && (
+          <p className="rounded-lg bg-red/10 px-3 py-2 text-sm text-red" role="alert">
+            {errors.form}
+          </p>
+        )}
         <Field label="Admin email" error={errors.email}>
-          <input className={cx('input', errors.email && 'input-error')} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="admin@yourdomain.com" autoComplete="username" />
+          <input
+            className={cx('input', errors.email && 'input-error')}
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            placeholder="admin@yourdomain.com"
+            autoComplete="username"
+          />
         </Field>
         <Field label="Password" error={errors.password}>
-          <PasswordInput error={errors.password} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="current-password" />
+          <PasswordInput
+            error={errors.password}
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            autoComplete="current-password"
+          />
         </Field>
         {needsCode && (
-          <Field label="Authentication code" error={errors.code} hint="6 digits from your authenticator app, or a recovery code.">
-            <input className={cx('input', errors.code && 'input-error')} value={code} onChange={(e) => setCode(e.target.value)} inputMode="text" autoComplete="one-time-code" autoFocus maxLength={20} />
+          <Field
+            label="Authentication code"
+            error={errors.code}
+            hint="6 digits from your authenticator app, or a recovery code."
+          >
+            <input
+              className={cx('input', errors.code && 'input-error')}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={20}
+            />
           </Field>
         )}
-        <button className="btn-primary btn-lg w-full" disabled={busy}>{busy ? <><span className="spinner" /> Verifying…</> : <><ShieldCheck className="h-4 w-4" /> Sign in to Admin</>}</button>
+        <button className="btn-primary btn-lg w-full" disabled={busy}>
+          {busy ? (
+            <>
+              <span className="spinner" /> Verifying…
+            </>
+          ) : (
+            <>
+              <ShieldCheck className="h-4 w-4" /> Sign in to Admin
+            </>
+          )}
+        </button>
       </form>
     </AuthLayout>
   );

@@ -14,7 +14,10 @@ export function mentions(text, team) {
 
 export async function newsFor({ teamA, teamB }, now = new Date()) {
   const rows = await prisma.news.findMany({
-    where: { publicationStatus: 'PUBLISHED', publishedAt: { lte: now, gte: new Date(now.getTime() - DAYS * 86_400_000) } },
+    where: {
+      publicationStatus: 'PUBLISHED',
+      publishedAt: { lte: now, gte: new Date(now.getTime() - DAYS * 86_400_000) },
+    },
     orderBy: { publishedAt: 'desc' },
     take: 300,
   });

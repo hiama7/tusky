@@ -8,6 +8,7 @@ export default function setup() {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('TEST_DATABASE_URL is not set (see .env.example).');
   const dbName = new URL(url).pathname.slice(1);
-  if (!dbName.endsWith('_test')) throw new Error(`Refusing to use "${dbName}": the test database name must end with _test.`);
+  if (!dbName.endsWith('_test'))
+    throw new Error(`Refusing to use "${dbName}": the test database name must end with _test.`);
   execSync('npx prisma migrate deploy', { stdio: 'pipe', env: { ...process.env, DATABASE_URL: url } });
 }

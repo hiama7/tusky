@@ -24,6 +24,8 @@ export function writePref(key, value) {
 /** One-time clean-up of the Stage 1 demo keys, which are no longer used. */
 export function clearLegacyDemoData() {
   for (const store of [localStorage, sessionStorage]) {
-    Object.keys(store).filter((k) => k.startsWith('tusky_demo_')).forEach((k) => store.removeItem(k));
+    Object.keys(store)
+      .filter((k) => k.startsWith('tusky_demo_'))
+      .forEach((k) => store.removeItem(k));
   }
 }

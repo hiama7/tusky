@@ -14,7 +14,9 @@ export const SESSION_EXPIRED_EVENT = 'px-session-expired';
 const tokens = { user: null, admin: null };
 const inflight = { user: null, admin: null };
 
-export const setToken = (scope, token) => { tokens[scope] = token || null; };
+export const setToken = (scope, token) => {
+  tokens[scope] = token || null;
+};
 export const hasToken = (scope) => Boolean(tokens[scope]);
 
 /** Error thrown for any non-2xx response. `fields` maps field → message for forms. */
@@ -39,7 +41,10 @@ export function refreshSession(scope = 'user') {
     inflight[scope] = (async () => {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
-          const res = await fetch(`${API_BASE}/auth${scope === 'admin' ? '/admin' : ''}/refresh`, { method: 'POST', credentials: 'include' });
+          const res = await fetch(`${API_BASE}/auth${scope === 'admin' ? '/admin' : ''}/refresh`, {
+            method: 'POST',
+            credentials: 'include',
+          });
           if (res.status >= 500) throw new Error(`server ${res.status}`);
           const body = await res.json().catch(() => ({}));
           if (!res.ok) {
@@ -53,7 +58,9 @@ export function refreshSession(scope = 'user') {
         }
       }
       return null;
-    })().finally(() => { inflight[scope] = null; });
+    })().finally(() => {
+      inflight[scope] = null;
+    });
   }
   return inflight[scope];
 }
@@ -64,14 +71,21 @@ export function refreshSession(scope = 'user') {
  *   form:  FormData for multipart uploads
  */
 export async function request(path, { method = 'GET', body, scope = 'user', form, query } = {}, retried = false) {
-  const qs = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all'))}` : '';
+  const qs = query
+    ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all'))}`
+    : '';
   const headers = {};
   if (scope !== 'none' && tokens[scope]) headers.Authorization = `Bearer ${tokens[scope]}`;
   if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
 
   let res;
   try {
-    res = await fetch(`${API_BASE}${path}${qs}`, { method, headers, credentials: 'include', body: form || (body !== undefined ? JSON.stringify(body) : undefined) });
+    res = await fetch(`${API_BASE}${path}${qs}`, {
+      method,
+      headers,
+      credentials: 'include',
+      body: form || (body !== undefined ? JSON.stringify(body) : undefined),
+    });
   } catch {
     throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
   }

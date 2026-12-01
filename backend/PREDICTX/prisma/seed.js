@@ -33,7 +33,9 @@ async function seedCatalogue() {
     const { sports: slugs, ...data } = p;
     const exists = await prisma.subscriptionPlan.findUnique({ where: { code: p.code } });
     if (!exists) {
-      await prisma.subscriptionPlan.create({ data: { ...data, sports: { create: slugs.map((slug) => ({ sportId: sports[slug].id })) } } });
+      await prisma.subscriptionPlan.create({
+        data: { ...data, sports: { create: slugs.map((slug) => ({ sportId: sports[slug].id })) } },
+      });
     }
   }
   console.log(`✓ ${SPORTS.length} sports, ${PLANS.length} subscription plans`);
@@ -76,11 +78,12 @@ async function seedDemo(sports, admin) {
   for (const m of MATCHES) {
     const sport = sports[m.sport];
     const threeWay = sport.outcomeFormat === 'THREE_WAY';
-    const team = (x) => prisma.team.upsert({
-      where: { sportId_name: { sportId: sport.id, name: x.name } },
-      update: {},
-      create: { sportId: sport.id, name: x.name, shortName: x.short, color: x.color },
-    });
+    const team = (x) =>
+      prisma.team.upsert({
+        where: { sportId_name: { sportId: sport.id, name: x.name } },
+        update: {},
+        create: { sportId: sport.id, name: x.name, shortName: x.short, color: x.color },
+      });
     const [teamA, teamB] = [await team(m.a), await team(m.b)];
     const tournament = await prisma.tournament.upsert({
       where: { sportId_name_season: { sportId: sport.id, name: m.tournament, season: '' } },
@@ -89,9 +92,17 @@ async function seedDemo(sports, admin) {
     });
     const match = await prisma.match.create({
       data: {
-        sportId: sport.id, tournamentId: tournament.id, teamAId: teamA.id, teamBId: teamB.id,
-        startsAt: istDate(m.day, m.time), venue: m.venue, conditions: m.conditions || null,
-        predictionPrice: m.price, published: !m.draft, featured: Boolean(m.featured), isDemo: true,
+        sportId: sport.id,
+        tournamentId: tournament.id,
+        teamAId: teamA.id,
+        teamBId: teamB.id,
+        startsAt: istDate(m.day, m.time),
+        venue: m.venue,
+        conditions: m.conditions || null,
+        predictionPrice: m.price,
+        published: !m.draft,
+        featured: Boolean(m.featured),
+        isDemo: true,
       },
     });
     matchCount += 1;
@@ -100,19 +111,44 @@ async function seedDemo(sports, admin) {
     const now = new Date();
     const prediction = await prisma.prediction.create({
       data: {
-        matchId: match.id, outcomeFormat: threeWay ? 'THREE_WAY' : 'TWO_WAY', ...p,
-        source: 'MANUAL', publicationStatus: 'PUBLISHED', version: 1, publishedAt: now, isDemo: true, createdById: admin?.id ?? null,
+        matchId: match.id,
+        outcomeFormat: threeWay ? 'THREE_WAY' : 'TWO_WAY',
+        ...p,
+        source: 'MANUAL',
+        publicationStatus: 'PUBLISHED',
+        version: 1,
+        publishedAt: now,
+        isDemo: true,
+        createdById: admin?.id ?? null,
       },
     });
-    await prisma.predictionVersion.create({ data: { predictionId: prediction.id, version: 1, snapshot: snapshotOf(prediction, match), publishedById: admin?.id ?? null, publishedAt: now } });
+    await prisma.predictionVersion.create({
+      data: {
+        predictionId: prediction.id,
+        version: 1,
+        snapshot: snapshotOf(prediction, match),
+        publishedById: admin?.id ?? null,
+        publishedAt: now,
+      },
+    });
   }
   for (const n of NEWS) {
     const { daysAgo, ...data } = n;
     await prisma.news.create({
-      data: { ...data, slug: slugify(n.title), publicationStatus: 'PUBLISHED', publishedAt: new Date(Date.now() - daysAgo * 86_400_000 - 3_600_000), authorId: admin?.id ?? null, isDemo: true, views: 0 },
+      data: {
+        ...data,
+        slug: slugify(n.title),
+        publicationStatus: 'PUBLISHED',
+        publishedAt: new Date(Date.now() - daysAgo * 86_400_000 - 3_600_000),
+        authorId: admin?.id ?? null,
+        isDemo: true,
+        views: 0,
+      },
     });
   }
-  console.log(`✓ Sample content: ${matchCount} matches (${matchCount - 1} with predictions), ${NEWS.length} news articles — all labelled as sample`);
+  console.log(
+    `✓ Sample content: ${matchCount} matches (${matchCount - 1} with predictions), ${NEWS.length} news articles — all labelled as sample`,
+  );
 }
 
 async function main() {
