@@ -19,14 +19,16 @@ export const importNews = () => post('/admin/integrations/news/import', undefine
 // AI match analysis
 export const getAdminAnalysis = (matchId) => get(`/admin/matches/${matchId}/analysis`, A);
 export const generateAnalysis = (matchId, force) => post(`/admin/matches/${matchId}/analysis`, { force }, A);
-export const approveAnalysis = (matchId, analysisId) => post(`/admin/matches/${matchId}/analysis/approve`, { analysisId }, A);
+export const approveAnalysis = (matchId, analysisId) =>
+  post(`/admin/matches/${matchId}/analysis/approve`, { analysisId }, A);
 export const withdrawAnalysis = (matchId) => post(`/admin/matches/${matchId}/analysis/withdraw`, {}, A);
 export const getAiStatus = () => get('/admin/ai', A);
 
 // users
 export const getUsers = (query) => get('/admin/users', { ...A, query: { limit: 100, ...query } });
 export const getUser = (id) => get(`/admin/users/${id}`, A);
-export const setUserBlocked = (id, blocked) => patch(`/admin/users/${id}/status`, { status: blocked ? 'BLOCKED' : 'ACTIVE' }, A);
+export const setUserBlocked = (id, blocked) =>
+  patch(`/admin/users/${id}/status`, { status: blocked ? 'BLOCKED' : 'ACTIVE' }, A);
 
 // catalogue
 export const getCatalogue = () => get('/admin/catalogue', A);
@@ -38,25 +40,37 @@ export const deleteTeam = (id) => del(`/admin/teams/${id}`, A);
 export const createTournament = (body) => post('/admin/tournaments', body, A);
 
 // matches
-export const getAdminMatches = (query) => get('/admin/matches', { ...A, query: { limit: 100, ...query } }).then((d) => d.items);
+export const getAdminMatches = (query) =>
+  get('/admin/matches', { ...A, query: { limit: 100, ...query } }).then((d) => d.items);
 export const saveMatch = (id, fields, imageFile) =>
-  request(id ? `/admin/matches/${id}` : '/admin/matches', { ...A, method: id ? 'PUT' : 'POST', form: toFormData(fields, imageFile) });
+  request(id ? `/admin/matches/${id}` : '/admin/matches', {
+    ...A,
+    method: id ? 'PUT' : 'POST',
+    form: toFormData(fields, imageFile),
+  });
 export const patchMatch = (id, body) => patch(`/admin/matches/${id}`, body, A);
 export const deleteMatch = (id) => del(`/admin/matches/${id}`, A);
 export const setMatchResult = (id, body) => put(`/admin/matches/${id}/result`, body, A);
 
 // predictions
-export const getAdminPredictions = (query) => get('/admin/predictions', { ...A, query: { limit: 100, ...query } }).then((d) => d.items);
+export const getAdminPredictions = (query) =>
+  get('/admin/predictions', { ...A, query: { limit: 100, ...query } }).then((d) => d.items);
 export const getAdminPrediction = (id) => get(`/admin/predictions/${id}`, A);
-export const savePrediction = (id, body) => (id ? put(`/admin/predictions/${id}`, body, A) : post('/admin/predictions', body, A));
+export const savePrediction = (id, body) =>
+  id ? put(`/admin/predictions/${id}`, body, A) : post('/admin/predictions', body, A);
 export const publishPrediction = (id) => post(`/admin/predictions/${id}/publish`, undefined, A);
 export const unpublishPrediction = (id) => post(`/admin/predictions/${id}/unpublish`, undefined, A);
 export const deletePrediction = (id) => del(`/admin/predictions/${id}`, A);
 
 // news
-export const getAdminNews = (query) => get('/admin/news', { ...A, query: { limit: 100, ...query } }).then((d) => d.items);
+export const getAdminNews = (query) =>
+  get('/admin/news', { ...A, query: { limit: 100, ...query } }).then((d) => d.items);
 export const saveNews = (id, fields, imageFile) =>
-  request(id ? `/admin/news/${id}` : '/admin/news', { ...A, method: id ? 'PUT' : 'POST', form: toFormData(fields, imageFile) });
+  request(id ? `/admin/news/${id}` : '/admin/news', {
+    ...A,
+    method: id ? 'PUT' : 'POST',
+    form: toFormData(fields, imageFile),
+  });
 export const setNewsStatus = (id, status) => patch(`/admin/news/${id}/status`, { status }, A);
 export const deleteNews = (id) => del(`/admin/news/${id}`, A);
 

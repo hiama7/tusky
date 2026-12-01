@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+uploads
+logs
+**/migrations
+*.sql
+package-lock.json
+*.md
+*.html
+# Touched by the unmerged fix/refund-timeout branch; format after it lands.
+backend/PREDICTX/src/services/paymentService.js
+backend/PREDICTX/tests/payments.test.js

@@ -9,7 +9,11 @@ export default function Policy({ name }) {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-28 md:px-6">
       <nav className="mb-8 flex flex-wrap gap-2" aria-label="Policies">
-        {POLICY_LINKS.map(([label, to]) => <Link key={to} to={to} className={cx('chip', to === `/${name}` && 'active')}>{label}</Link>)}
+        {POLICY_LINKS.map(([label, to]) => (
+          <Link key={to} to={to} className={cx('chip', to === `/${name}` && 'active')}>
+            {label}
+          </Link>
+        ))}
       </nav>
       {POLICIES_ARE_DRAFT && (
         <p className="mb-6 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3 text-sm text-orange" role="note">
@@ -22,7 +26,11 @@ export default function Policy({ name }) {
       {policy.sections.map(([heading, paragraphs]) => (
         <section key={heading} className="mt-8">
           <h2 className="text-lg font-semibold">{heading}</h2>
-          {paragraphs.map((p) => <p key={p} className="mt-3 text-sm leading-relaxed text-muted">{p}</p>)}
+          {paragraphs.map((p) => (
+            <p key={p} className="mt-3 text-sm leading-relaxed text-muted">
+              {p}
+            </p>
+          ))}
         </section>
       ))}
     </div>

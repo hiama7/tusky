@@ -45,12 +45,15 @@
     "ml:run": "node ml-service/run.mjs run",
     "ml:test": "node ml-service/run.mjs pytest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write frontend/PREDICTX backend/PREDICTX",
+    "format:check": "prettier --check frontend/PREDICTX backend/PREDICTX",
     "test": "node test/run-vitest.mjs run"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
+    "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

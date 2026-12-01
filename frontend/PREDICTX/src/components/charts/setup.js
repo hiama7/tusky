@@ -1,7 +1,15 @@
 // Registers the Chart.js pieces we use once, and sets dark-theme defaults.
 import {
-  Chart, CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement,
-  Filler, Tooltip, Legend,
+  Chart,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  ArcElement,
+  Filler,
+  Tooltip,
+  Legend,
 } from 'chart.js';
 
 Chart.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip, Legend);
@@ -17,7 +25,14 @@ Chart.defaults.plugins.legend.labels.usePointStyle = true;
 Chart.defaults.plugins.legend.labels.boxWidth = 8;
 Chart.defaults.animation.duration = 900;
 
-export const COLORS = { brand: '#39FF14', accent: '#FFFFFF', green: '#2EE6A8', orange: '#FFB82E', red: '#FF5C75', muted: '#A7B4D6' };
+export const COLORS = {
+  brand: '#39FF14',
+  accent: '#FFFFFF',
+  green: '#2EE6A8',
+  orange: '#FFB82E',
+  red: '#FF5C75',
+  muted: '#A7B4D6',
+};
 
 /** Vertical gradient fill for area charts. */
 export function areaFill(color) {
@@ -32,7 +47,8 @@ export function areaFill(color) {
   };
 }
 
-export const inrTick = (v) => `₹${v >= 100000 ? `${(v / 100000).toFixed(1)}L` : v >= 1000 ? `${Math.round(v / 1000)}k` : v}`;
+export const inrTick = (v) =>
+  `₹${v >= 100000 ? `${(v / 100000).toFixed(1)}L` : v >= 1000 ? `${Math.round(v / 1000)}k` : v}`;
 
 export const baseOptions = (extra = {}) => ({
   responsive: true,

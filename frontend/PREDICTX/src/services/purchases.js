@@ -9,7 +9,8 @@ import { ApiError, get, post, put } from './api';
 
 export const getDashboard = () => get('/users/me/dashboard');
 export const getPurchases = () => get('/users/me/purchases').then((d) => d.items);
-export const getUserTransactions = (type) => get('/users/me/transactions', { query: { type, limit: 100 } }).then((d) => d.items);
+export const getUserTransactions = (type) =>
+  get('/users/me/transactions', { query: { type, limit: 100 } }).then((d) => d.items);
 export const getWallet = () => get('/users/me/wallet');
 export const setFavourites = (sports) => put('/users/me/favourites', { sports });
 
@@ -28,7 +29,10 @@ function loadCheckout() {
       const s = document.createElement('script');
       s.src = 'https://checkout.razorpay.com/v1/checkout.js';
       s.onload = resolve;
-      s.onerror = () => { checkoutScript = null; reject(new ApiError('Could not load the payment window. Check your connection.', 0)); };
+      s.onerror = () => {
+        checkoutScript = null;
+        reject(new ApiError('Could not load the payment window. Check your connection.', 0));
+      };
       document.body.appendChild(s);
     });
   }

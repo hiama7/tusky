@@ -39,7 +39,9 @@ export default function ResetPassword() {
   if (!token) {
     return (
       <AuthLayout title="Reset link missing" subtitle="Open the link from your email, or request a new one.">
-        <Link to="/login" className="btn-primary w-full">Back to login</Link>
+        <Link to="/login" className="btn-primary w-full">
+          Back to login
+        </Link>
       </AuthLayout>
     );
   }
@@ -47,16 +49,36 @@ export default function ResetPassword() {
   return (
     <AuthLayout title="Choose a new password" subtitle="Your other devices will be signed out.">
       <form onSubmit={submit} noValidate className="space-y-4">
-        {errors.form && <p className="rounded-lg bg-red/10 px-3 py-2 text-sm text-red" role="alert">{errors.form}</p>}
+        {errors.form && (
+          <p className="rounded-lg bg-red/10 px-3 py-2 text-sm text-red" role="alert">
+            {errors.form}
+          </p>
+        )}
         <Field label="New password" error={errors.password}>
-          <PasswordInput error={errors.password} autoComplete="new-password" value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} />
+          <PasswordInput
+            error={errors.password}
+            autoComplete="new-password"
+            value={pw.password}
+            onChange={(e) => setPw({ ...pw, password: e.target.value })}
+          />
         </Field>
         <Field label="Confirm new password" error={errors.confirm}>
-          <PasswordInput error={errors.confirm} autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+          <PasswordInput
+            error={errors.confirm}
+            autoComplete="new-password"
+            value={pw.confirm}
+            onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+          />
         </Field>
-        <button className="btn-primary btn-lg w-full" disabled={busy}>{busy ? <span className="spinner" /> : 'Update password'}</button>
+        <button className="btn-primary btn-lg w-full" disabled={busy}>
+          {busy ? <span className="spinner" /> : 'Update password'}
+        </button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted"><Link to="/login" className="text-brand hover:underline">Back to login</Link></p>
+      <p className="mt-6 text-center text-sm text-muted">
+        <Link to="/login" className="text-brand hover:underline">
+          Back to login
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

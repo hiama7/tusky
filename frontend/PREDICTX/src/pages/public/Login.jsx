@@ -59,26 +59,95 @@ export default function Login() {
   return (
     <AuthLayout title="Welcome back" subtitle="Log in to view your predictions and purchases.">
       <form onSubmit={submit} noValidate className="space-y-4">
-        {errors.form && <p className="rounded-lg bg-red/10 px-3 py-2 text-sm text-red" role="alert">{errors.form}</p>}
+        {errors.form && (
+          <p className="rounded-lg bg-red/10 px-3 py-2 text-sm text-red" role="alert">
+            {errors.form}
+          </p>
+        )}
         <Field label="Email" error={errors.email}>
-          <input className={cx('input', errors.email && 'input-error')} type="email" autoComplete="email" value={form.email} onChange={set('email')} placeholder="you@example.com" />
+          <input
+            className={cx('input', errors.email && 'input-error')}
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={set('email')}
+            placeholder="you@example.com"
+          />
         </Field>
         <Field label="Password" error={errors.password}>
-          <PasswordInput error={errors.password} autoComplete="current-password" value={form.password} onChange={set('password')} placeholder="••••••••" />
+          <PasswordInput
+            error={errors.password}
+            autoComplete="current-password"
+            value={form.password}
+            onChange={set('password')}
+            placeholder="••••••••"
+          />
         </Field>
         <div className="flex items-center justify-end text-sm">
-          <button type="button" className="text-brand hover:underline" onClick={() => { setResetEmail(form.email); setForgotOpen(true); }}>Forgot password?</button>
+          <button
+            type="button"
+            className="text-brand hover:underline"
+            onClick={() => {
+              setResetEmail(form.email);
+              setForgotOpen(true);
+            }}
+          >
+            Forgot password?
+          </button>
         </div>
-        <button className="btn-primary btn-lg w-full" disabled={busy}>{busy ? <><span className="spinner" /> Signing in…</> : 'Login'}</button>
-        <p className="text-center text-[11px] text-muted">You stay signed in on this device for up to 7 days. Log out on shared computers.</p>
+        <button className="btn-primary btn-lg w-full" disabled={busy}>
+          {busy ? (
+            <>
+              <span className="spinner" /> Signing in…
+            </>
+          ) : (
+            'Login'
+          )}
+        </button>
+        <p className="text-center text-[11px] text-muted">
+          You stay signed in on this device for up to 7 days. Log out on shared computers.
+        </p>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">New to TUSKY? <Link to="/register" className="font-medium text-brand hover:underline">Create Account</Link></p>
-      <p className="mt-2 text-center text-xs text-muted">Administrator? <Link to="/admin/login" className="hover:text-white">Admin login</Link></p>
+      <p className="mt-6 text-center text-sm text-muted">
+        New to TUSKY?{' '}
+        <Link to="/register" className="font-medium text-brand hover:underline">
+          Create Account
+        </Link>
+      </p>
+      <p className="mt-2 text-center text-xs text-muted">
+        Administrator?{' '}
+        <Link to="/admin/login" className="hover:text-white">
+          Admin login
+        </Link>
+      </p>
 
-      <Modal open={forgotOpen} onClose={() => setForgotOpen(false)} title="Reset password" size="sm"
-        footer={<><button className="btn-ghost" onClick={() => setForgotOpen(false)}>Cancel</button><button className="btn-primary" onClick={sendReset} disabled={resetBusy}>{resetBusy ? <span className="spinner" /> : 'Send reset link'}</button></>}>
-        <p className="mb-4 text-sm text-muted">Enter your account email and we’ll send a link to choose a new password. The link is valid for 30 minutes.</p>
-        <input className="input" type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} placeholder="you@example.com" aria-label="Email for password reset" />
+      <Modal
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        title="Reset password"
+        size="sm"
+        footer={
+          <>
+            <button className="btn-ghost" onClick={() => setForgotOpen(false)}>
+              Cancel
+            </button>
+            <button className="btn-primary" onClick={sendReset} disabled={resetBusy}>
+              {resetBusy ? <span className="spinner" /> : 'Send reset link'}
+            </button>
+          </>
+        }
+      >
+        <p className="mb-4 text-sm text-muted">
+          Enter your account email and we’ll send a link to choose a new password. The link is valid for 30 minutes.
+        </p>
+        <input
+          className="input"
+          type="email"
+          value={resetEmail}
+          onChange={(e) => setResetEmail(e.target.value)}
+          placeholder="you@example.com"
+          aria-label="Email for password reset"
+        />
       </Modal>
     </AuthLayout>
   );

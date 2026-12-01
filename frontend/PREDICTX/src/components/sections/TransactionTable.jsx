@@ -11,7 +11,18 @@ export default function TransactionTable({ userId }) {
   const rows = (data || []).filter((t) => type === 'all' || t.type === type);
   return (
     <>
-      <div className="mb-4"><Chips options={[{ value: 'all', label: 'All' }, { value: 'prediction', label: 'Predictions' }, { value: 'subscription', label: 'Subscriptions' }, { value: 'wallet', label: 'Wallet top-ups' }]} value={type} onChange={setType} /></div>
+      <div className="mb-4">
+        <Chips
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'prediction', label: 'Predictions' },
+            { value: 'subscription', label: 'Subscriptions' },
+            { value: 'wallet', label: 'Wallet top-ups' },
+          ]}
+          value={type}
+          onChange={setType}
+        />
+      </div>
       <DataTable
         loading={loading}
         rows={rows}
@@ -21,7 +32,16 @@ export default function TransactionTable({ userId }) {
           { key: 'item', label: 'Description' },
           { key: 'method', label: 'Method', render: (t) => <span className="text-muted">{t.method}</span> },
           { key: 'date', label: 'Date', render: (t) => <span className="text-muted">{fmtDateTime(t.date)}</span> },
-          { key: 'amount', label: 'Amount', render: (t) => <span className={t.type === 'wallet' ? 'font-semibold text-green' : 'font-semibold'}>{t.type === 'wallet' ? '+' : '−'}{inr(t.amount)}</span> },
+          {
+            key: 'amount',
+            label: 'Amount',
+            render: (t) => (
+              <span className={t.type === 'wallet' ? 'font-semibold text-green' : 'font-semibold'}>
+                {t.type === 'wallet' ? '+' : '−'}
+                {inr(t.amount)}
+              </span>
+            ),
+          },
           { key: 'status', label: 'Status', render: (t) => <StatusBadge status={t.status} /> },
         ]}
       />

@@ -6,13 +6,15 @@ export default function ProbabilityChart({ match, prediction }) {
   const draw = prediction.probDraw !== null && prediction.probDraw !== undefined;
   const data = {
     labels: [match.teamA.name, ...(draw ? ['Draw'] : []), match.teamB.name],
-    datasets: [{
-      data: [prediction.probA, ...(draw ? [prediction.probDraw] : []), prediction.probB],
-      backgroundColor: [match.teamA.color, ...(draw ? ['#A7B4D6'] : []), match.teamB.color],
-      borderColor: '#090E1D',
-      borderWidth: 4,
-      hoverOffset: 6,
-    }],
+    datasets: [
+      {
+        data: [prediction.probA, ...(draw ? [prediction.probDraw] : []), prediction.probB],
+        backgroundColor: [match.teamA.color, ...(draw ? ['#A7B4D6'] : []), match.teamB.color],
+        borderColor: '#090E1D',
+        borderWidth: 4,
+        hoverOffset: 6,
+      },
+    ],
   };
   const options = {
     responsive: true,
@@ -22,7 +24,8 @@ export default function ProbabilityChart({ match, prediction }) {
     plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.raw}%` } } },
   };
   const outcome = prediction.predictedOutcome;
-  const label = outcome === 'DRAW' ? 'Draw predicted' : `${(outcome === 'TEAM_B' ? match.teamB : match.teamA).name} favoured`;
+  const label =
+    outcome === 'DRAW' ? 'Draw predicted' : `${(outcome === 'TEAM_B' ? match.teamB : match.teamA).name} favoured`;
   const top = outcome === 'DRAW' ? prediction.probDraw : outcome === 'TEAM_B' ? prediction.probB : prediction.probA;
   return (
     <div className="relative h-64">

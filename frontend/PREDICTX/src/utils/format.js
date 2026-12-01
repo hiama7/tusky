@@ -2,7 +2,8 @@
 export const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 export const num = (n) => Number(n || 0).toLocaleString('en-IN');
 
-export const fmtDate = (iso, opts = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(iso).toLocaleDateString('en-IN', opts);
+export const fmtDate = (iso, opts = { day: 'numeric', month: 'short', year: 'numeric' }) =>
+  new Date(iso).toLocaleDateString('en-IN', opts);
 export const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 export const fmtDateTime = (iso) => `${fmtDate(iso, { day: 'numeric', month: 'short' })}, ${fmtTime(iso)}`;
 

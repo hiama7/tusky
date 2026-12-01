@@ -12,8 +12,15 @@ function searchFiles() {
       const robots = ['User-agent: *', 'Disallow: /admin', 'Disallow: /user', 'Disallow: /api'];
       if (site) {
         robots.push(`Sitemap: ${site}/sitemap.xml`);
-        const urls = Object.keys(PAGES).filter((p) => !['/login', '/register'].includes(p)).map((p) => `<url><loc>${site}${p}</loc></url>`).join('');
-        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>` });
+        const urls = Object.keys(PAGES)
+          .filter((p) => !['/login', '/register'].includes(p))
+          .map((p) => `<url><loc>${site}${p}</loc></url>`)
+          .join('');
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`,
+        });
       }
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `${robots.join('\n')}\n` });
     },

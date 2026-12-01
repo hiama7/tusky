@@ -12,11 +12,20 @@ export function Reveal({ children, className = '', delay = 0 }) {
   useEffect(() => {
     if (shown) return undefined;
     // threshold 0: a tall block (a long grid on a phone) can never be 10% visible
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setShown(true); }, { rootMargin: '0px 0px -40px 0px' });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) setShown(true);
+      },
+      { rootMargin: '0px 0px -40px 0px' },
+    );
     io.observe(ref.current);
     return () => io.disconnect();
   }, [shown]);
-  return <div ref={ref} className={cx('reveal', shown && 'in', className)} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
+  return (
+    <div ref={ref} className={cx('reveal', shown && 'in', className)} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
 }
 
 /** Records the pointer position on the hovered `.card-lift`, for its CSS glow. */
@@ -46,9 +55,19 @@ export function ScrollProgress() {
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
-    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
-  return <div ref={ref} className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-glow via-accent to-warm" style={{ transform: 'scaleX(0)' }} aria-hidden="true" />;
+  return (
+    <div
+      ref={ref}
+      className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-glow via-accent to-warm"
+      style={{ transform: 'scaleX(0)' }}
+      aria-hidden="true"
+    />
+  );
 }
 
 /** Ref for a container whose `.tilt` child leans toward the mouse. */
@@ -63,12 +82,15 @@ export function useTilt(max = 6) {
     };
     const onMove = (e) => {
       const r = el.getBoundingClientRect();
-      set((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1);
+      set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
     };
     const onLeave = () => set(0, 0);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
-    return () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); };
+    return () => {
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+    };
   }, [max]);
   return ref;
 }
