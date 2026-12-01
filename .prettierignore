@@ -11,3 +11,6 @@ package-lock.json
 # Touched by the unmerged fix/refund-timeout branch; format after it lands.
 backend/PREDICTX/src/services/paymentService.js
 backend/PREDICTX/tests/payments.test.js
+# Local state files written by the backend copy and demo scripts (git-ignored).
+backend/PREDICTX/.copy-before.json
+backend/PREDICTX/.demo-hidden.json
