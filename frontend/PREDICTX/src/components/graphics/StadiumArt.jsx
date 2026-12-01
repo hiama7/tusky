@@ -9,8 +9,8 @@ export default function StadiumArt({ className = '' }) {
     >
       <defs>
         <linearGradient id="sa-line" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#B4FFA6" stopOpacity="0" />
-          <stop offset=".3" stopColor="#B4FFA6" />
+          <stop offset="0" stopColor="#6EE7B7" stopOpacity="0" />
+          <stop offset=".3" stopColor="#6EE7B7" />
           <stop offset=".7" stopColor="#FFFFFF" />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
@@ -31,10 +31,10 @@ export default function StadiumArt({ className = '' }) {
         rx="125"
         ry="42"
         fill="none"
-        stroke="#39FF14"
+        stroke="#34D399"
         strokeWidth="2"
       />
-      <circle cx="600" cy="222" r="3" fill="#39FF14" />
+      <circle cx="600" cy="222" r="3" fill="#34D399" />
     </svg>
   );
 }

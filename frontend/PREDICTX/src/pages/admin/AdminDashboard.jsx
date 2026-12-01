@@ -21,7 +21,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { getDashboard } from '../../services/admin';
 import { fmtDateTime, inr, num } from '../../utils/format';
 
-const SPORT_COLORS = ['#20D9A0', '#386BFF', '#FFB547', '#C6F432', '#E879F9', '#38BDF8', '#8657FF', '#FF5263'];
+const SPORT_COLORS = ['#34D399', '#7C9CFF', '#E3A63B', '#F0616D', '#A78BFA', '#5EC4E8', '#94A3B8', '#F59E8B'];
 
 export default function AdminDashboard() {
   const { data, loading, error } = useAsync(() => getDashboard(), []);

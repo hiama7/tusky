@@ -84,7 +84,7 @@ export function Modal({ open, onClose, title, children, size = 'md', footer }) {
           'glass relative flex max-h-[92vh] w-full flex-col rounded-b-none sm:rounded-2xl shadow-2xl animate-scale-in',
           width,
         )}
-        style={{ background: 'linear-gradient(160deg,#090E1D,#060914)' }}
+        style={{ background: '#111826' }}
       >
         <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
           <h3 className="text-lg font-semibold">{title}</h3>
@@ -174,7 +174,7 @@ export function StatCard({ icon: Icon, label, value, hint, color = 'brand', demo
 }
 
 /* ---------- Probability bar ---------- */
-export function ProbBar({ value, color = '#39FF14', label, delay = 0 }) {
+export function ProbBar({ value, color = '#34D399', label, delay = 0 }) {
   return (
     <div>
       {label && (

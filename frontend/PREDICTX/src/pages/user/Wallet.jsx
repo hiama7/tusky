@@ -54,7 +54,7 @@ export default function Wallet() {
         }
       />
       <div className="mb-8 grid gap-4 md:grid-cols-3">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-solid to-deep p-6 text-ink shadow-[0_20px_60px_-25px_rgba(57,255,20,.9)]">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-solid to-deep p-6 text-ink shadow-lg">
           <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
           <WalletIcon className="h-6 w-6" />
           <p className="mt-6 text-sm text-ink/80">Available balance</p>

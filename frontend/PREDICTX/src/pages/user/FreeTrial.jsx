@@ -55,7 +55,7 @@ export default function FreeTrial() {
     <div className="space-y-8">
       <section className="glass relative overflow-hidden p-8 text-center md:p-12">
         <div className="relative">
-          <div className="mx-auto flex h-16 w-16 animate-float items-center justify-center rounded-2xl bg-gradient-to-br from-solid to-deep">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-solid to-deep">
             <Gift className="h-8 w-8 text-ink" />
           </div>
           <h1 className="mt-6 text-3xl font-bold md:text-5xl">

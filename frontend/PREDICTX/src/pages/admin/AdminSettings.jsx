@@ -22,8 +22,8 @@ import { cx, fmtDateTime } from '../../utils/format';
 
 /** Starting values for the "Add sport / team / tournament" form. */
 function blankForm(kind, sportId) {
-  if (kind === 'sport') return { name: '', outcomeFormat: 'TWO_WAY', color: '#386BFF', description: '' };
-  if (kind === 'team') return { sportId, name: '', shortName: '', country: '', color: '#386BFF' };
+  if (kind === 'sport') return { name: '', outcomeFormat: 'TWO_WAY', color: '#7C9CFF', description: '' };
+  if (kind === 'team') return { sportId, name: '', shortName: '', country: '', color: '#7C9CFF' };
   return { sportId, name: '', season: '' };
 }
 

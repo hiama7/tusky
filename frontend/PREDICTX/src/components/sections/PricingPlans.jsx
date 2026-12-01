@@ -76,10 +76,7 @@ export default function PricingPlans({ onChoose, activePlanId }) {
           (plans || []).map((p) => (
             <div
               key={p.id}
-              className={cx(
-                'card card-lift relative flex flex-col',
-                p.popular && 'ring-gradient border-accent/40 shadow-[0_24px_70px_-25px_rgba(255,255,255,.85)]',
-              )}
+              className={cx('card card-lift relative flex flex-col', p.popular && 'ring-gradient border-brand/40')}
             >
               {p.popular && (
                 <span className="badge absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-solid to-deep text-ink">

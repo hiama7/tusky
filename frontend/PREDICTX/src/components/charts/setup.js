@@ -14,10 +14,10 @@ import {
 
 Chart.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Filler, Tooltip, Legend);
 
-Chart.defaults.color = '#A7B4D6';
+Chart.defaults.color = '#98A3B8';
 Chart.defaults.font.family = 'Inter, Segoe UI, system-ui, sans-serif';
 Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
-Chart.defaults.plugins.tooltip.backgroundColor = '#060914';
+Chart.defaults.plugins.tooltip.backgroundColor = '#0B0F17';
 Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,0.1)';
 Chart.defaults.plugins.tooltip.borderWidth = 1;
 Chart.defaults.plugins.tooltip.padding = 10;
@@ -26,12 +26,12 @@ Chart.defaults.plugins.legend.labels.boxWidth = 8;
 Chart.defaults.animation.duration = 900;
 
 export const COLORS = {
-  brand: '#39FF14',
-  accent: '#FFFFFF',
-  green: '#2EE6A8',
-  orange: '#FFB82E',
-  red: '#FF5C75',
-  muted: '#A7B4D6',
+  brand: '#34D399',
+  accent: '#7C9CFF',
+  green: '#6EE7B7',
+  orange: '#E3A63B',
+  red: '#F0616D',
+  muted: '#98A3B8',
 };
 
 /** Vertical gradient fill for area charts. */

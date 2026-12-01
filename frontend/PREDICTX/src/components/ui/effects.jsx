@@ -63,7 +63,7 @@ export function ScrollProgress() {
   return (
     <div
       ref={ref}
-      className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-gradient-to-r from-glow via-accent to-warm"
+      className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand"
       style={{ transform: 'scaleX(0)' }}
       aria-hidden="true"
     />
